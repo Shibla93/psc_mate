@@ -18,6 +18,9 @@
   - `RESET_TOKEN_EXPIRES_MIN=15`
   - `CLIENT_URL=https://your-frontend-domain.vercel.app` (comma-separated if multiple origins)
   - Optional SMTP (for forgot-password emails via Brevo / Resend): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
+  - Optional Zero-Manual Daily Automation (set `true` in production for hands-free daily updates):
+    - `ENABLE_CA_CRON=true` and `CA_AUTO_PUBLISH=true` (auto-fetches & publishes Kerala/National RSS feeds daily at 06:30 IST)
+    - `ENABLE_DAILY_MOCK_CRON=true`, `DAILY_MOCK_QUESTION_COUNT=25`, `DAILY_MOCK_DURATION_MIN=20` (auto-publishes a timed daily mock test at 06:00 IST from verified questions only)
 
 ### Seed Initial Production Data (Run Once)
 From your local machine (pointing `MONGO_URI` in a temporary shell or platform console to production) or the host shell:

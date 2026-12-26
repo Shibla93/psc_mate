@@ -251,6 +251,7 @@ export const fetchRssCurrentAffairsDrafts = async ({
   category = "national",
   limit = 10,
   adminId = null,
+  autoPublish = false,
 }) => {
   const parser = new Parser({
     timeout: 12000,
@@ -309,7 +310,7 @@ export const fetchRssCurrentAffairsDrafts = async ({
       summaryMl: summaryMl.slice(0, 2000),
       keyFactsMl: item.link ? [`Source link: ${item.link}`] : [],
       sourceName,
-      isPublished: false,
+      isPublished: Boolean(autoPublish),
       publishedBy: adminId,
     });
 

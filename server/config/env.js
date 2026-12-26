@@ -17,7 +17,11 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   resetTokenExpiresMin: Number(process.env.RESET_TOKEN_EXPIRES_MIN) || 15,
   enableCaCron: process.env.ENABLE_CA_CRON === "true",
+  caAutoPublish: process.env.CA_AUTO_PUBLISH === "true",
   defaultCaRssUrl: process.env.DEFAULT_CA_RSS_URL || "",
+  enableDailyMockCron: process.env.ENABLE_DAILY_MOCK_CRON === "true",
+  dailyMockQuestionCount: Number(process.env.DAILY_MOCK_QUESTION_COUNT) || 25,
+  dailyMockDurationMin: Number(process.env.DAILY_MOCK_DURATION_MIN) || 20,
   smtp: {
     host: process.env.SMTP_HOST || "",
     port: Number(process.env.SMTP_PORT) || 587,
