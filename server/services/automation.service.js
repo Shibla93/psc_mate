@@ -41,8 +41,30 @@ const stripHtml = (html = "") =>
     .trim();
 
 /**
+ * Strict filter to keep ONLY PSC exam-level Current Affairs.
+ * Rejects crime, violence, accidents, gossip, cinema releases, and partisan bickering.
+ */
+export const isExamRelevantCurrentAffair = (title = "", summary = "") => {
+  const text = `${title} ${summary}`.toLowerCase();
+
+  // Hard reject scary / crime / accident / entertainment / partisan gossip items
+  const blockedPatterns =
+    /കൊലപാതകം|കൊല്ലപ്പെട്ട|കൊലക്കേസ്|കൊല|അറുത്തെടുത്ത|തല കണ്ടെത്തി|വെടിവെപ്പ്|വെടിയുതിർ|പീഡന|പീഡിപ്പിച്ച|ബലാത്സംഗ|ആത്മഹത്യ|അറസ്റ്റ്|അറസ്റ്റിലാ|കേസുകൾ രജിസ്റ്റർ|മർദിച്ച|മർദ്ദന|അക്രമം|ഗുണ്ടാ|കഞ്ചാവ്|ലഹരി|മയക്കുമരുന്ന്|മോഷണം|കവർച്ച|തട്ടിക്കൊണ്ടു|വ്യാജമദ്യ|അപകടം|വാഹനാപകട|മരണം|മരിച്ചു|ഹർത്താൽ|ബന്ദ്|ഡിപ്രഷൻ|വിവാഹം കഴിഞ്ഞ്|റിലീസ് തീയതി|സിനിമ|ട്രെയിലർ|ടീസർ|ബിഗ് ബോസ്|ഗോഡ് ഫാദർ|അക്ഷന്തവ്യമായ|സൂപ്പര്‍ പ്രതിപക്ഷ|പൊടിക്കൊന്ന് അടങ്ങണം|ഇരപിടിയന്മാരായി|വൈറൽ താര|ഫ്ലാറ്റിൽനിന്നു ചാടി|murder|killed|shooting|rape|sexual assault|suicide|arrested|robbery|drug|gang|accident|fatal|hartal|gossip|box office|trailer|celebrity|biggboss/i;
+
+  if (blockedPatterns.test(text)) {
+    return false;
+  }
+
+  // Must match at least one PSC exam-relevant domain keyword
+  const examRelevantPatterns =
+    /അവാർഡ്|പുരസ്കാര|നൊബേൽ|നോബൽ|ഓസ്കാർ|പത്മ|ഭാരതരത്ന|ജ്ഞാനപീഠ|സാഹിത്യ അക്കാദമി|ഓടക്കുഴൽ|എഴുത്തച്ഛൻ|വയലാർ|അർജ്ജുന|ഖേൽ രത്ന|ദാദാസാഹിബ്|കായിക|ഒളിമ്പിക്|പാരാലിമ്പിക്|ഏഷ്യൻ ഗെയിംസ്|കോമൺവെൽത്ത്|സന്തോഷ് ട്രോഫി|വേൾഡ് കപ്പ്|ലോകകപ്പ്|ചാമ്പ്യൻ|മെഡൽ|ചെസ്|ഗ്രാൻഡ്മാസ്റ്റർ|isro|ഐഎസ്ആർഒ|ഐ\.എസ്\.ആർ\.ഒ|നാസ|nasa|ഉപഗ്രഹ|ബഹിരാകാശ|റോക്കറ്റ്|ചന്ദ്രയാൻ|ആദിത്യ|ഗഗൻയാൻ|ശാസ്ത്ര|മിസൈൽ|യുദ്ധക്കപ്പൽ|കമ്മീഷൻ ചെയ്യ|നിയമസഭ|പാർലമെന്റ്|ലോക്സഭ|രാജ്യസഭ|ഭരണഘടന|ഭേദഗതി|സുപ്രീം കോടതി|ഹൈക്കോടതി|ചീഫ് ജസ്റ്റിസ്|ഗവർണർ|രാഷ്ട്രപതി|ഉപരാഷ്ട്രപതി|പ്രധാനമന്ത്രി|ചെയർമാൻ|ചെയർപേഴ്സൺ|മുഖ്യ തെരഞ്ഞെടുപ്പ്|വിവരാവകാശ|കമ്മീഷണർ|നീതി ആയോഗ്|ആർബിഐ|\brbi\b|റിസർവ് ബാങ്ക്|ബജറ്റ്|സാമ്പത്തിക സർവേ|ജിഡിപി|\bgdp\b|പദ്ധതി|നയം|നിയമം|ബിൽ|ഉച്ചകോടി|സമ്മിറ്റ്|സമ്മേളനം|സൂചിക|റാങ്കിംഗ്|റിപ്പോർട്ട്|സെൻസസ്|പരിസ്ഥിതി ദിനം|ലോക .* ദിനം|ദേശീയ .* ദിനം|ആതിഥേയ|ആരോഗ്യ|വിദ്യാഭ്യാസ|കാർഷിക|ജല|പുനരുപയോഗ|സൗരോർജ|കേരള സർക്കാർ|കേന്ദ്ര സർക്കാർ|യുഎൻ|\bun\b|ലോകാരോഗ്യ|\bwho\b|\bunesco\b|\bimf\b|\bbrics\b|\bg20\b|award|nobel|padma|olympic|asian games|world cup|championship|isro|satellite|space|rocket|budget|economic survey|summit|conference|index|report|census|scheme|policy|bill|amendment|parliament|supreme court|high court|chief justice|governor|president|commissioner|appointment/i;
+
+  return examRelevantPatterns.test(text);
+};
+
+/**
  * Auto-classify a Malayalam/English news item into the right Current Affairs category
- * so Kerala, National, International, Sports, Awards, Science & Schemes stay cleanly separated.
+ * so Kerala, National, International, Sports, Awards, Science, Appointments & Schemes stay cleanly separated.
  */
 export const classifyCurrentAffairCategory = (
   title = "",
@@ -52,7 +74,7 @@ export const classifyCurrentAffairCategory = (
   const text = `${title} ${summary}`.toLowerCase();
 
   if (
-    /ക്രിക്കറ്റ്|ഫുട്ബോൾ|ഒളിമ്പിക്|സന്തോഷ് ട്രോഫി|ഐപിഎൽ|ipl|fifa|ടെന്നീസ്|ചെസ്|കായിക|മെഡൽ|ചാമ്പ്യൻ|ഗോൾ/.test(
+    /ക്രിക്കറ്റ്|ഫുട്ബോൾ|ഒളിമ്പിക്|പാരാലിമ്പിക്|ഏഷ്യൻ ഗെയിംസ്|സന്തോഷ് ട്രോഫി|ഐപിഎൽ|\bipl\b|\bfifa\b|ടെന്നീസ്|ചെസ്|കായിക|മെഡൽ|ചാമ്പ്യൻ|നീന്തൽ|വള്ളംകളി|അർജ്ജുന|ഖേൽ രത്ന/.test(
       text
     )
   ) {
@@ -60,7 +82,7 @@ export const classifyCurrentAffairCategory = (
   }
 
   if (
-    /അവാർഡ്|പുരസ്കാര|നൊബേൽ|നോബൽ|ഓസ്കാർ|പത്മ|ഭാരതരത്ന|ജ്ഞാനപീഠ|സാഹിത്യ അക്കാദമി/.test(
+    /അവാർഡ്|പുരസ്കാര|നൊബേൽ|നോബൽ|ഓസ്കാർ|പത്മ|ഭാരതരത്ന|ജ്ഞാനപീഠ|സാഹിത്യ അക്കാദമി|ഓടക്കുഴൽ|എഴുത്തച്ഛൻ|വയലാർ|ദാദാസാഹിബ്|നാനാജി ദേശ്മുഖ്/.test(
       text
     )
   ) {
@@ -68,25 +90,39 @@ export const classifyCurrentAffairCategory = (
   }
 
   if (
-    /isro|ഐഎസ്ആർഒ|നാസ|nasa|ഉപഗ്രഹ|ബഹിരാകാശ|റോക്കറ്റ്|ചന്ദ്രയാൻ|ആദിത്യ|എഐ|ai |സാങ്കേതിക/.test(
+    /\bisro\b|ഐഎസ്ആർഒ|ഐ\.എസ്\.ആർ\.ഒ|നാസ|\bnasa\b|ഉപഗ്രഹ|ബഹിരാകാശ|റോക്കറ്റ്|ചന്ദ്രയാൻ|ആദിത്യ|ഗഗൻയാൻ|ആർട്ടിഫിഷ്യൽ ഇന്റലിജൻസ്|\bai\b|ന്യൂറൽ/.test(
       text
     )
   ) {
     return "science";
   }
 
+  if (
+    /ചീഫ് ജസ്റ്റിസ്|ചെയർമാൻ|ചെയർപേഴ്സൺ|മുഖ്യ തെരഞ്ഞെടുപ്പ് കമ്മീഷണർ|വിവരാവകാശ കമ്മീഷണർ|ഗവർണർ|നിയമിതനായി|സ്ഥാനമേറ്റു|അധ്യക്ഷ|അദ്ധ്യക്ഷ/.test(
+      text
+    )
+  ) {
+    return "appointments";
+  }
+
+  if (
+    /പദ്ധതി|ബജറ്റ്|സാമ്പത്തിക സർവേ|മിഷൻ|സബ്സിഡി|ക്ഷേമനിധി/.test(text)
+  ) {
+    return "schemes";
+  }
+
   const isKerala =
-    /കേരള|തിരുവനന്തപുരം|കൊല്ലം|പത്തനംതിട്ട|ആലപ്പുഴ|കോട്ടയം|ഇടുക്കി|എറണാകുളം|കൊച്ചി|തൃശ്ശൂർ|തൃശൂർ|പാലക്കാട്|മലപ്പുറം|കോഴിക്കോട്|വയനാട്|കണ്ണൂർ|കാസർഗോഡ്|കാസര്‍കോട്|പിണറായി|മുഖ്യമന്ത്രി|കെഎസ്ഇബി|കെഎസ്ആർടിസി|പിഎസ്‌സി|പി.എസ്.സി|ശബരിമല|ഗവർണർ|നിയമസഭ|തദ്ദേശ|പഞ്ചായത്ത്|കൊച്ചിൻ|കലക്ടർ/.test(
+    /കേരള|തിരുവനന്തപുരം|കൊല്ലം|പത്തനംതിട്ട|ആലപ്പുഴ|കോട്ടയം|ഇടുക്കി|എറണാകുളം|കൊച്ചി|തൃശ്ശൂർ|തൃശൂർ|പാലക്കാട്|മലപ്പുറം|കോഴിക്കോട്|വയനാട്|കണ്ണൂർ|കാസർഗോഡ്|കാസര്‍കോട്|മുഖ്യമന്ത്രി|കെഎസ്ഇബി|കെഎസ്ആർടിസി|പിഎസ്‌സി|പി\.എസ്\.സി|നിയമസഭ|തദ്ദേശ|പഞ്ചായത്ത്|കലക്ടർ/.test(
       text
     );
 
   const isNational =
-    /ഇന്ത്യ|ഡൽഹി|ന്യൂഡൽഹി|കേന്ദ്ര സർക്കാർ|പ്രധാനമന്ത്രി|മോദി|രാഷ്ട്രപതി|പാർലമെന്റ്|ലോക്സഭ|രാജ്യസഭ|സുപ്രീം കോടതി|ആർബിഐ|rbi|ബജറ്റ്|ഉത്തർപ്രദേശ്|തമിഴ്നാട്|കർണാടക|മഹാരാഷ്ട്ര|ഗുജറാത്ത്|ബംഗാൾ|ബീഹാർ|തെലങ്കാന|ആന്ധ്ര|മുംബൈ|ബെംഗളൂരു|ചെന്നൈ/.test(
+    /ഇന്ത്യ|ഡൽഹി|ന്യൂഡൽഹി|കേന്ദ്ര സർക്കാർ|പ്രധാനമന്ത്രി|മോദി|രാഷ്ട്രപതി|പാർലമെന്റ്|ലോക്സഭ|രാജ്യസഭ|സുപ്രീം കോടതി|ആർബിഐ|\brbi\b|ബജറ്റ്|ഉത്തർപ്രദേശ്|തമിഴ്നാട്|കർണാടക|മഹാരാഷ്ട്ര|ഗുജറാത്ത്|ബംഗാൾ|ബീഹാർ|തെലങ്കാന|ആന്ധ്ര|മുംബൈ|ബെംഗളൂരു|ചെന്നൈ/.test(
       text
     );
 
   const isInternational =
-    /യുഎസ്|അമേരിക്ക|ട്രംപ്|റഷ്യ|യുക്രൈൻ|ചൈന|പാക്കിസ്ഥാൻ|പാകിസ്ഥാൻ|ഇസ്രായേൽ|ഗാസ|ഇറാൻ|ബ്രിട്ടൻ|ലണ്ടൻ|ജപ്പാൻ|യൂറോപ്പ്|യുഎൻ|un |ലോകാരോഗ്യ|ആഗോള/.test(
+    /യുഎസ്|അമേരിക്ക|റഷ്യ|യുക്രൈൻ|ചൈന|പാക്കിസ്ഥാൻ|പാകിസ്ഥാൻ|ഇസ്രായേൽ|ഗാസ|ഇറാൻ|ബ്രിട്ടൻ|ലണ്ടൻ|ജപ്പാൻ|അസർബൈജാൻ|സൗദി|യൂറോപ്പ്|യുഎൻ|\bun\b|ലോകാരോഗ്യ|ആഗോള|ലോക പരിസ്ഥിതി/.test(
       text
     );
 
@@ -461,6 +497,7 @@ export const fetchRssCurrentAffairsDrafts = async ({
 
   let createdCount = 0;
   let skippedDuplicates = 0;
+  let skippedNonExam = 0;
   const createdItems = [];
 
   for (const item of items) {
@@ -470,6 +507,12 @@ export const fetchRssCurrentAffairsDrafts = async ({
       titleMl;
 
     if (!titleMl) continue;
+
+    // Strict exam-level filter: skip crime, violence, accidents, cinema gossip, partisan spats
+    if (!isExamRelevantCurrentAffair(titleMl, summaryMl)) {
+      skippedNonExam += 1;
+      continue;
+    }
 
     const pubDate = item.isoDate || item.pubDate ? new Date(item.isoDate || item.pubDate) : new Date();
     const validDate = Number.isNaN(pubDate.getTime()) ? new Date() : pubDate;
@@ -508,6 +551,7 @@ export const fetchRssCurrentAffairsDrafts = async ({
     fetchedTotal: items.length,
     createdDrafts: createdCount,
     skippedDuplicates,
+    skippedNonExam,
     items: createdItems,
   };
 };
