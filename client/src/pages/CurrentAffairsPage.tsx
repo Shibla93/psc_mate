@@ -31,6 +31,7 @@ type SectionId =
   | "summits"
   | "appointments"
   | "science"
+  | "days"
   | "kerala"
   | "national"
   | "international"
@@ -78,6 +79,13 @@ const SECTION_META: Array<{
     subtitle: "Space missions & tech breakthroughs",
     icon: Rocket,
     accent: "cyan",
+  },
+  {
+    id: "days",
+    label: "Important Days",
+    subtitle: "Themes & global hosts",
+    icon: Calendar,
+    accent: "orange",
   },
   {
     id: "kerala",
@@ -129,6 +137,7 @@ const getItemSection = (item: CurrentAffairItem): Exclude<SectionId, "all"> => {
   if (isSummitItem(item)) return "summits";
   if (item.category === "appointments") return "appointments";
   if (item.category === "science") return "science";
+  if (item.category === "days") return "days";
   if (item.category === "kerala") return "kerala";
   if (item.category === "national") return "national";
   if (item.category === "schemes") return "schemes";
@@ -201,6 +210,7 @@ export function CurrentAffairsPage() {
       "summits",
       "appointments",
       "science",
+      "days",
       "kerala",
       "national",
       "international",
