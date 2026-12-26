@@ -52,6 +52,20 @@ export const detectPdfEncoding = (buffer, rawText = "") => {
   const extendedLatinChars = (rawText.match(/[\u00C0-\u024F\u00A1-\u00BF]/g) || []).length;
 
   if (unicodeMalayalamChars >= 20) {
+    // Check for broken CMap artifacts (e.g., U+FFFD or lowercase Latin letters embedded inside Malayalam words)
+    const replacementChars = (rawText.match(/\uFFFD/g) || []).length;
+    const mixedLatinArtifacts = (
+      rawText.match(/[\u0D00-\u0D7F][a-z\u0100-\u017F][\u0D00-\u0D7F]/g) || []
+    ).length;
+
+    if (replacementChars >= 5 || mixedLatinArtifacts >= 8) {
+      return {
+        detectedEncoding: "unicode_broken_cmap",
+        encodingWarning:
+          "This PDF contains Malayalam Unicode text, but its embedded font CMap is incomplete (some conjuncts extract as broken symbols or Latin letters). Review carefully before importing, or use clean OCR / Bulk JSON Import.",
+      };
+    }
+
     return {
       detectedEncoding: "unicode",
       encodingWarning: "",
