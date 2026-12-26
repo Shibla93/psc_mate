@@ -684,36 +684,32 @@ export function TestsPage() {
               );
             }
 
-            const fullPapers = visibleTests.filter(
-              (t) => t.testType === "full_mock"
+            const getTestPriority = (t: MockTestSummary) => {
+              const title = t.titleMl || "";
+              if (/Degree Prelims/i.test(title)) return 2;
+              if (/LDC|എൽ\.ഡി\.സി|Official PYQ|Chapter Quiz|Sports & Awards/i.test(title)) {
+                return 0;
+              }
+              return 1;
+            };
+
+            const sortLdcFirst = (list: MockTestSummary[]) =>
+              [...list].sort((a, b) => getTestPriority(a) - getTestPriority(b));
+
+            const fullPapers = sortLdcFirst(
+              visibleTests.filter((t) => t.testType === "full_mock")
             );
-            const topicTests = visibleTests.filter(
-              (t) => t.testType !== "full_mock"
+            const topicTests = sortLdcFirst(
+              visibleTests.filter((t) => t.testType !== "full_mock")
             );
 
             return (
               <div className="space-y-6">
-                {topicTests.length > 0 && (
-                  <section className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                        Subject & Topic-Wise Tests ({topicTests.length})
-                      </h3>
-                      <span className="text-xs text-slate-500">
-                        History, Geography, Physics, Chemistry, Economics & more
-                      </span>
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      {topicTests.map(renderTestCard)}
-                    </div>
-                  </section>
-                )}
-
                 {fullPapers.length > 0 && (
                   <section className="space-y-3">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                        Full Official Exam Papers ({fullPapers.length})
+                        Full Official LDC &amp; Prelims Exam Papers ({fullPapers.length})
                       </h3>
                       <span className="text-xs text-slate-500">
                         Complete 75-minute timed exams
@@ -721,6 +717,22 @@ export function TestsPage() {
                     </div>
                     <div className="grid gap-4 md:grid-cols-2">
                       {fullPapers.map(renderTestCard)}
+                    </div>
+                  </section>
+                )}
+
+                {topicTests.length > 0 && (
+                  <section className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                        Subject &amp; Topic-Wise Tests ({topicTests.length})
+                      </h3>
+                      <span className="text-xs text-slate-500">
+                        LDC Topics first • History, Geography, Science, CA &amp; more
+                      </span>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {topicTests.map(renderTestCard)}
                     </div>
                   </section>
                 )}
