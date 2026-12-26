@@ -23,6 +23,7 @@ import {
   updateMockTestAdmin,
   updateQuestionAdmin,
   updateStudentStatusForAdmin,
+  updateStudentSubscriptionForAdmin,
   updateSubjectAdmin,
   updateTopicAdmin,
   upsertExamSettingAdmin,
@@ -52,6 +53,18 @@ export const toggleStudentActive = asyncHandler(async (req, res) => {
   res
     .status(200)
     .json(new ApiResponse(200, "Student account updated", { student }));
+});
+
+export const updateStudentSubscription = asyncHandler(async (req, res) => {
+  const subscription = await updateStudentSubscriptionForAdmin({
+    studentId: req.params.id,
+    payload: req.body,
+  });
+  res
+    .status(200)
+    .json(
+      new ApiResponse(200, "Student subscription updated", { subscription })
+    );
 });
 
 export const createSubject = asyncHandler(async (req, res) => {

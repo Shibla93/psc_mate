@@ -4,6 +4,13 @@ export const updateStudentStatusSchema = z.object({
   isActive: z.boolean({ required_error: "isActive boolean is required" }),
 });
 
+export const updateStudentSubscriptionSchema = z.object({
+  plan: z.enum(["free", "monthly", "yearly"]),
+  durationDays: z.number().int().min(1).max(1095).optional(),
+  amountInr: z.number().min(0).max(50000).optional(),
+  paymentReference: z.string().trim().max(120).optional(),
+});
+
 export const subjectSchema = z.object({
   code: z.string().trim().min(2).max(80),
   titleMl: z.string().trim().min(1),

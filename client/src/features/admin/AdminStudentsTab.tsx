@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Search, ShieldAlert, UserCheck } from "lucide-react";
+import { Crown, Loader2, Search, ShieldAlert, UserCheck } from "lucide-react";
 import { extractApiErrorMessage } from "../../services/api";
 import {
   adminService,
@@ -11,6 +11,16 @@ export function AdminStudentsTab() {
   const [students, setStudents] = useState<AdminStudentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  // Manual GPay/UPI plan drawer state
+  const [managingStudentId, setManagingStudentId] = useState<string | null>(
+    null
+  );
+  const [plan, setPlan] = useState<"free" | "monthly" | "yearly">("monthly");
+  const [amountInr, setAmountInr] = useState(99);
+  const [paymentRef, setPaymentRef] = useState("");
+  const [savingPlan, setSavingPlan] = useState(false);
 
   const fetchList = useCallback(async (q: string) => {
     const list = await adminService.getStudents(q);
@@ -47,11 +57,52 @@ export function AdminStudentsTab() {
     }
   };
 
+  const openPlanEditor = (student: AdminStudentRecord) => {
+    if (managingStudentId === student._id) {
+      setManagingStudentId(null);
+      return;
+    }
+    const currentPlan = student.subscription?.plan || "free";
+    setManagingStudentId(student._id);
+    setPlan(currentPlan === "free" ? "monthly" : currentPlan);
+    setAmountInr(
+      student.subscription?.amountInr || (currentPlan === "yearly" ? 499 : 99)
+    );
+    setPaymentRef(student.subscription?.paymentReference || "");
+  };
+
+  const handleSavePlan = async (student: AdminStudentRecord) => {
+    setSavingPlan(true);
+    setError("");
+    try {
+      await adminService.setStudentSubscription(student._id, {
+        plan,
+        amountInr: plan === "free" ? 0 : Number(amountInr) || 0,
+        paymentReference: paymentRef.trim(),
+      });
+      setManagingStudentId(null);
+      await fetchList(search);
+      setNotice(
+        `Updated ${student.name}'s subscription to ${plan.toUpperCase()}.`
+      );
+      window.setTimeout(() => setNotice(""), 3000);
+    } catch (err) {
+      setError(extractApiErrorMessage(err));
+    } finally {
+      setSavingPlan(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          {notice}
         </div>
       )}
 
@@ -76,46 +127,71 @@ export function AdminStudentsTab() {
           No registered students found.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-100 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-800/60">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Student</th>
-                <th className="px-4 py-3 font-semibold">Language</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">Joined</th>
-                <th className="px-4 py-3 text-right font-semibold">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {students.map((stu) => (
-                <tr key={stu._id}>
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-900 dark:text-white">
-                      {stu.name}
+        <div className="space-y-3">
+          {students.map((stu) => {
+            const sub = stu.subscription;
+            const subPlan = sub?.plan || "free";
+            const isExpired = sub?.status === "expired";
+            const isEditing = managingStudentId === stu._id;
+
+            return (
+              <div
+                key={stu._id}
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">
+                        {stu.name}
+                      </p>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          subPlan !== "free" && !isExpired
+                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                            : isExpired
+                              ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                              : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        <Crown size={11} />
+                        {isExpired ? "Expired" : subPlan}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          stu.isActive
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                            : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+                        }`}
+                      >
+                        {stu.isActive ? "Active" : "Deactivated"}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      {stu.email}
+                      {sub?.expiresAt && subPlan !== "free"
+                        ? ` • Expires: ${new Date(sub.expiresAt).toLocaleDateString()}`
+                        : ""}
+                      {sub?.paymentReference
+                        ? ` • Ref: ${sub.paymentReference}`
+                        : ""}
                     </p>
-                    <p className="text-slate-400">{stu.email}</p>
-                  </td>
-                  <td className="px-4 py-3 uppercase">{stu.preferredLanguage}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                        stu.isActive
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
-                          : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
-                      }`}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openPlanEditor(stu)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
                     >
-                      {stu.isActive ? "Active" : "Deactivated"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-400">
-                    {new Date(stu.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                      <Crown size={13} />
+                      Manage Plan
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => handleToggleActive(stu)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold ${
                         stu.isActive
                           ? "bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300"
                           : "bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
@@ -131,11 +207,80 @@ export function AdminStudentsTab() {
                         </>
                       )}
                     </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                </div>
+
+                {isEditing && (
+                  <div className="mt-4 grid gap-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 dark:border-indigo-900/40 dark:bg-indigo-950/20 sm:grid-cols-12">
+                    <div className="sm:col-span-3">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        Plan
+                      </label>
+                      <select
+                        value={plan}
+                        onChange={(e) => {
+                          const next = e.target.value as
+                            | "free"
+                            | "monthly"
+                            | "yearly";
+                          setPlan(next);
+                          if (next === "monthly") setAmountInr(99);
+                          else if (next === "yearly") setAmountInr(499);
+                          else setAmountInr(0);
+                        }}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+                      >
+                        <option value="free">Free</option>
+                        <option value="monthly">Monthly (30 days)</option>
+                        <option value="yearly">Yearly (365 days)</option>
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        Amount (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        disabled={plan === "free"}
+                        value={amountInr}
+                        onChange={(e) => setAmountInr(Number(e.target.value))}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-4">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        GPay UTR / Instagram DM Note
+                      </label>
+                      <input
+                        type="text"
+                        value={paymentRef}
+                        onChange={(e) => setPaymentRef(e.target.value)}
+                        placeholder="e.g. GPay #123456 / @insta_handle"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+                      />
+                    </div>
+
+                    <div className="flex items-end gap-2 sm:col-span-3">
+                      <button
+                        type="button"
+                        disabled={savingPlan}
+                        onClick={() => handleSavePlan(stu)}
+                        className="inline-flex w-full items-center justify-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                      >
+                        {savingPlan && (
+                          <Loader2 size={13} className="animate-spin" />
+                        )}
+                        Activate Plan
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

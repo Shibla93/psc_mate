@@ -1,8 +1,26 @@
 import mongoose from "mongoose";
 import { MockTest } from "../models/MockTest.js";
 import { Question } from "../models/Question.js";
+import { Subscription } from "../models/Subscription.js";
 import { TestAttempt } from "../models/TestAttempt.js";
 import { ApiError } from "../utils/ApiError.js";
+
+const assertPremiumAccess = async (user) => {
+  if (!user || user.role === "admin") return;
+
+  const activeSub = await Subscription.findOne({
+    userId: user._id,
+    status: "active",
+  })
+    .sort({ createdAt: -1 });
+
+  if (!activeSub || !activeSub.isValidPremium()) {
+    throw new ApiError(
+      403,
+      "This is a Premium mock test. Please contact PSC Mate to upgrade your plan."
+    );
+  }
+};
 
 export const listPublishedTests = async ({
   userId,
@@ -55,7 +73,7 @@ export const listPublishedTests = async ({
   }));
 };
 
-export const getTestForAttempt = async (testId) => {
+export const getTestForAttempt = async (testId, user = null) => {
   if (!mongoose.isValidObjectId(testId)) {
     throw new ApiError(400, "Invalid mock test ID");
   }
@@ -73,6 +91,10 @@ export const getTestForAttempt = async (testId) => {
 
   if (!test) {
     throw new ApiError(404, "Mock test not found or not published");
+  }
+
+  if (test.isPremium) {
+    await assertPremiumAccess(user);
   }
 
   return {

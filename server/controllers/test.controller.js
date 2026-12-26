@@ -21,7 +21,7 @@ export const getTests = asyncHandler(async (req, res) => {
 });
 
 export const startTest = asyncHandler(async (req, res) => {
-  const test = await getTestForAttempt(req.params.id);
+  const test = await getTestForAttempt(req.params.id, req.user);
   res.status(200).json(new ApiResponse(200, "Test ready", { test }));
 });
 

@@ -5,6 +5,7 @@ import { CurrentAffair } from "../models/CurrentAffair.js";
 import { MockTest } from "../models/MockTest.js";
 import { Question } from "../models/Question.js";
 import { Subject } from "../models/Subject.js";
+import { Subscription } from "../models/Subscription.js";
 import { TestAttempt } from "../models/TestAttempt.js";
 import { Topic } from "../models/Topic.js";
 import { User } from "../models/User.js";
@@ -74,10 +75,90 @@ export const listStudentsForAdmin = async ({ search, limit = 50 }) => {
     filter.$or = [{ name: regex }, { email: regex }];
   }
 
-  return User.find(filter)
+  const students = await User.find(filter)
     .sort({ createdAt: -1 })
     .limit(Math.min(100, Math.max(1, Number(limit) || 50)))
     .lean();
+
+  const studentIds = students.map((s) => s._id);
+  const subs = await Subscription.find({
+    userId: { $in: studentIds },
+    status: "active",
+  })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const now = new Date();
+  const subMap = new Map();
+  for (const sub of subs) {
+    const key = sub.userId.toString();
+    if (!subMap.has(key)) {
+      const isExpired =
+        sub.plan !== "free" &&
+        sub.expiresAt &&
+        new Date(sub.expiresAt) <= now;
+      subMap.set(key, {
+        _id: sub._id,
+        plan: sub.plan,
+        status: isExpired ? "expired" : sub.status,
+        startsAt: sub.startsAt,
+        expiresAt: sub.expiresAt,
+        amountInr: sub.amountInr,
+        paymentProvider: sub.paymentProvider,
+        paymentReference: sub.paymentReference,
+      });
+    }
+  }
+
+  return students.map((stu) => ({
+    ...stu,
+    subscription: subMap.get(stu._id.toString()) || {
+      plan: "free",
+      status: "active",
+      expiresAt: null,
+      amountInr: 0,
+      paymentProvider: "",
+      paymentReference: "",
+    },
+  }));
+};
+
+export const updateStudentSubscriptionForAdmin = async ({
+  studentId,
+  payload,
+}) => {
+  assertValidId(studentId, "student ID");
+  const user = await User.findOne({ _id: studentId, role: "student" });
+  if (!user) throw new ApiError(404, "Student account not found");
+
+  // Deactivate previous active subscriptions so only one current record stays active
+  await Subscription.updateMany(
+    { userId: user._id, status: "active" },
+    { $set: { status: "expired" } }
+  );
+
+  const now = new Date();
+  let expiresAt = null;
+  if (payload.plan === "monthly") {
+    const days = payload.durationDays || 30;
+    expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+  } else if (payload.plan === "yearly") {
+    const days = payload.durationDays || 365;
+    expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+  }
+
+  const subscription = await Subscription.create({
+    userId: user._id,
+    plan: payload.plan,
+    status: "active",
+    startsAt: now,
+    expiresAt,
+    amountInr: payload.plan === "free" ? 0 : payload.amountInr || 0,
+    paymentProvider: payload.plan === "free" ? "" : "gpay_manual",
+    paymentReference: payload.paymentReference || "",
+  });
+
+  return subscription.toJSON();
 };
 
 export const updateStudentStatusForAdmin = async ({

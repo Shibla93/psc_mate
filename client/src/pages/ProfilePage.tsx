@@ -49,9 +49,16 @@ export function ProfilePage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide sm:self-center">
-          <Crown size={14} />
-          {subscription?.plan || "free"} Plan
+        <div className="flex flex-col items-start gap-1 sm:items-end">
+          <div className="flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide">
+            <Crown size={14} />
+            {subscription?.plan || "free"} Plan
+          </div>
+          {subscription?.plan !== "free" && subscription?.expiresAt && (
+            <span className="text-[11px] text-indigo-100">
+              Expires {new Date(subscription.expiresAt).toLocaleDateString()}
+            </span>
+          )}
         </div>
       </div>
 

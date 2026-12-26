@@ -15,6 +15,15 @@ export interface AdminStats {
   currentAffairs: { total: number; published: number };
 }
 
+export interface AdminStudentSubscription {
+  plan: "free" | "monthly" | "yearly";
+  status: "active" | "expired" | "cancelled" | "pending";
+  expiresAt?: string | null;
+  amountInr?: number;
+  paymentProvider?: string;
+  paymentReference?: string;
+}
+
 export interface AdminStudentRecord {
   _id: string;
   name: string;
@@ -23,6 +32,7 @@ export interface AdminStudentRecord {
   isActive: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+  subscription?: AdminStudentSubscription;
 }
 
 export interface ExamSettingRecord {
@@ -119,6 +129,21 @@ export const adminService = {
       { isActive }
     );
     return res.data.data.student;
+  },
+
+  async setStudentSubscription(
+    studentId: string,
+    payload: {
+      plan: "free" | "monthly" | "yearly";
+      durationDays?: number;
+      amountInr?: number;
+      paymentReference?: string;
+    }
+  ) {
+    const res = await api.put<{
+      data: { subscription: AdminStudentSubscription };
+    }>(`/admin/students/${studentId}/subscription`, payload);
+    return res.data.data.subscription;
   },
 
   async createSubject(payload: {

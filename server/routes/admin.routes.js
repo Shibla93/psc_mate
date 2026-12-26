@@ -31,6 +31,7 @@ import {
   updateExamSetting,
   updateMockTest,
   updateQuestion,
+  updateStudentSubscription,
   updateSubject,
   updateTopic,
 } from "../controllers/admin.controller.js";
@@ -46,6 +47,7 @@ import {
   subjectSchema,
   topicSchema,
   updateStudentStatusSchema,
+  updateStudentSubscriptionSchema,
 } from "../validators/admin.validator.js";
 
 import {
@@ -78,6 +80,11 @@ router.patch(
   "/students/:id/status",
   validateBody(updateStudentStatusSchema),
   toggleStudentActive
+);
+router.put(
+  "/students/:id/subscription",
+  validateBody(updateStudentSubscriptionSchema),
+  updateStudentSubscription
 );
 
 // Syllabus CRUD

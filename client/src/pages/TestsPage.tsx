@@ -601,9 +601,16 @@ export function TestsPage() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                        {test.testType.replace("_", " ")}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                          {test.testType.replace("_", " ")}
+                        </span>
+                        {test.isPremium && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            PRO
+                          </span>
+                        )}
+                      </div>
                       <span className="text-xs text-slate-400">
                         {test.durationMinutes} min • -{test.negativeMark} neg
                       </span>
