@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
+  ArrowRight,
   Award,
   Bookmark,
   Calendar,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Globe2,
   LayoutGrid,
   List,
   Newspaper,
+  RotateCcw,
   Search,
   Sparkles,
   Trophy,
@@ -16,6 +20,7 @@ import {
   Rocket,
   Landmark,
   MapPin,
+  Zap,
 } from "lucide-react";
 import { extractApiErrorMessage } from "../services/api";
 import {
@@ -164,9 +169,9 @@ const formatDateHeading = (dk: string) => {
 export function CurrentAffairsPage() {
   const [sectionFilter, setSectionFilter] = useState<SectionId>("all");
   const [yearFilter, setYearFilter] = useState("all");
-  const [viewMode, setViewMode] = useState<"sections" | "daily" | "timeline">(
-    "sections"
-  );
+  const [viewMode, setViewMode] = useState<
+    "sections" | "daily" | "timeline" | "quiz"
+  >("sections");
   const [dateKey, setDateKey] = useState("");
   const [search, setSearch] = useState("");
   const [items, setItems] = useState<CurrentAffairItem[]>([]);
@@ -281,6 +286,58 @@ export function CurrentAffairsPage() {
       .sort((a, b) => b[0].localeCompare(a[0]))
       .map(([date, entries]) => ({ date, entries }));
   }, [filteredItems]);
+
+  const totalKeyFacts = useMemo(
+    () => items.reduce((acc, it) => acc + (it.keyFactsMl?.length || 0), 0),
+    [items]
+  );
+
+  const totalQuizCount = useMemo(
+    () => items.reduce((acc, it) => acc + (it.quizQuestions?.length || 0), 0),
+    [items]
+  );
+
+  const flatQuizzes = useMemo(() => {
+    const list: Array<{
+      caId: string;
+      caTitle: string;
+      section: Exclude<SectionId, "all">;
+      year: string;
+      quiz: CurrentAffairItem["quizQuestions"][number];
+    }> = [];
+    for (const item of filteredItems) {
+      const sec = getItemSection(item);
+      const yr = getItemYear(item);
+      for (const quiz of item.quizQuestions || []) {
+        list.push({
+          caId: item._id,
+          caTitle: item.titleMl,
+          section: sec,
+          year: yr,
+          quiz,
+        });
+      }
+    }
+    return list;
+  }, [filteredItems]);
+
+  const quizScore = useMemo(() => {
+    let attempted = 0;
+    let correct = 0;
+    for (const fq of flatQuizzes) {
+      const r = quizResults[fq.quiz._id];
+      if (r) {
+        attempted += 1;
+        if (r.isCorrect) correct += 1;
+      }
+    }
+    return { attempted, correct, total: flatQuizzes.length };
+  }, [flatQuizzes, quizResults]);
+
+  const handleResetQuiz = () => {
+    setQuizSelections({});
+    setQuizResults({});
+  };
 
   const handleToggleBookmark = async (itemId: string) => {
     try {
@@ -475,6 +532,67 @@ export function CurrentAffairsPage() {
         </div>
       )}
 
+      {/* LDC 20-Mark Current Affairs Hero Strip */}
+      <section className="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-5 text-white shadow-sm sm:p-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-indigo-100">
+              <Sparkles size={12} /> LDC 2027 • 20 Marks Section
+            </span>
+            <h1 className="mt-2 text-xl font-extrabold sm:text-2xl">
+              Exam-Level Current Affairs Bank
+            </h1>
+            <p className="mt-1 text-xs text-indigo-100/90 sm:text-sm">
+              Zero crime/gossip — verified 2023–2026 Awards, FIFA, Oscars, Nobel,
+              Summits, ISRO &amp; daily auto-updated Malayalam facts.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setViewMode("quiz")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-xs transition hover:bg-amber-300"
+            >
+              <Zap size={14} /> Start CA Quiz ({totalQuizCount})
+            </button>
+            <Link
+              to="/tests"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20"
+            >
+              CA PYQ Mock Tests <ArrowRight size={14} />
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold text-indigo-200">
+              Verified Entries
+            </p>
+            <p className="text-lg font-extrabold">{items.length}</p>
+          </div>
+          <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold text-indigo-200">
+              Key Exam Facts
+            </p>
+            <p className="text-lg font-extrabold">{totalKeyFacts}+</p>
+          </div>
+          <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold text-indigo-200">
+              Practice MCQs
+            </p>
+            <p className="text-lg font-extrabold">{totalQuizCount}</p>
+          </div>
+          <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold text-indigo-200">
+              Auto Update
+            </p>
+            <p className="text-lg font-extrabold">06:30 IST</p>
+          </div>
+        </div>
+      </section>
+
       {/* Search + Date + View Toggle */}
       <section className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -539,6 +657,17 @@ export function CurrentAffairsPage() {
                 }`}
               >
                 <List size={13} /> Feed
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("quiz")}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                  viewMode === "quiz"
+                    ? "bg-amber-400 text-slate-950 shadow-xs"
+                    : "text-amber-600 hover:text-amber-700 dark:text-amber-400"
+                }`}
+              >
+                <Zap size={13} /> Quiz
               </button>
             </div>
           </div>
@@ -638,6 +767,149 @@ export function CurrentAffairsPage() {
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Try switching to All Years or All Sections.
           </p>
+        </div>
+      ) : viewMode === "quiz" ? (
+        <div className="space-y-4">
+          {/* Score Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                <CheckCircle2 size={20} />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  Score: {quizScore.correct} / {quizScore.total}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Attempted {quizScore.attempted} of {quizScore.total} verified
+                  MCQs
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleResetQuiz}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <RotateCcw size={13} /> Reset Quiz
+              </button>
+              <Link
+                to="/tests"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+              >
+                Official PYQ Tests <ArrowRight size={13} />
+              </Link>
+            </div>
+
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all"
+                style={{
+                  width: `${
+                    quizScore.total > 0
+                      ? Math.round((quizScore.attempted / quizScore.total) * 100)
+                      : 0
+                  }%`,
+                }}
+              />
+            </div>
+          </div>
+
+          {flatQuizzes.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+              No practice quizzes match this filter. Try switching to{" "}
+              <strong>All Years</strong> and <strong>All Sections</strong>.
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {flatQuizzes.map((fq, qIdx) => {
+                const selected = quizSelections[fq.quiz._id];
+                const res = quizResults[fq.quiz._id];
+
+                return (
+                  <article
+                    key={fq.quiz._id}
+                    className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                        Q{qIdx + 1} • {fq.section} • {fq.year}
+                      </span>
+                      {res && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            res.isCorrect
+                              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                              : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+                          }`}
+                        >
+                          {res.isCorrect ? "Correct ✓" : "Wrong ✗"}
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="mt-2.5 text-sm font-bold text-slate-900 dark:text-white">
+                      {fq.quiz.questionMl}
+                    </p>
+
+                    <div className="mt-3 grid gap-2">
+                      {fq.quiz.options.map((opt, idx) => {
+                        const isCorrect = res && res.correctOptionIndex === idx;
+                        const isWrong =
+                          res &&
+                          res.selectedOptionIndex === idx &&
+                          !res.isCorrect;
+
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            disabled={Boolean(res)}
+                            onClick={() =>
+                              setQuizSelections((prev) => ({
+                                ...prev,
+                                [fq.quiz._id]: idx,
+                              }))
+                            }
+                            className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                              isCorrect
+                                ? "border-emerald-500 bg-emerald-50 font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+                                : isWrong
+                                  ? "border-rose-400 bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+                                  : selected === idx
+                                    ? "border-indigo-600 bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200"
+                                    : "border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {!res ? (
+                      <button
+                        type="button"
+                        disabled={selected === undefined}
+                        onClick={() => handleCheckQuiz(fq.caId, fq.quiz._id)}
+                        className="mt-3 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40"
+                      >
+                        Check Answer
+                      </button>
+                    ) : (
+                      res.explanationMl && (
+                        <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
+                          {res.explanationMl}
+                        </p>
+                      )
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : viewMode === "timeline" ? (
         <div className="space-y-4">
