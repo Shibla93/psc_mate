@@ -144,10 +144,29 @@ const getItemSection = (item: CurrentAffairItem): Exclude<SectionId, "all"> => {
   return "international";
 };
 
+const formatDateHeading = (dk: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return dk;
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const yestDate = new Date(now.getTime() - 86400000);
+  const yest = yestDate.toISOString().slice(0, 10);
+  const dt = new Date(`${dk}T00:00:00`);
+  const label = dt.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  if (dk === today) return `Today • ${label}`;
+  if (dk === yest) return `Yesterday • ${label}`;
+  return label;
+};
+
 export function CurrentAffairsPage() {
   const [sectionFilter, setSectionFilter] = useState<SectionId>("all");
   const [yearFilter, setYearFilter] = useState("all");
-  const [viewMode, setViewMode] = useState<"sections" | "timeline">("sections");
+  const [viewMode, setViewMode] = useState<"sections" | "daily" | "timeline">(
+    "sections"
+  );
   const [dateKey, setDateKey] = useState("");
   const [search, setSearch] = useState("");
   const [items, setItems] = useState<CurrentAffairItem[]>([]);
@@ -249,6 +268,18 @@ export function CurrentAffairsPage() {
     }
 
     return groups;
+  }, [filteredItems]);
+
+  const groupedByDate = useMemo(() => {
+    const byDate = new Map<string, CurrentAffairItem[]>();
+    for (const it of filteredItems) {
+      const key = it.dateKey || "Undated";
+      if (!byDate.has(key)) byDate.set(key, []);
+      byDate.get(key)!.push(it);
+    }
+    return Array.from(byDate.entries())
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([date, entries]) => ({ date, entries }));
   }, [filteredItems]);
 
   const handleToggleBookmark = async (itemId: string) => {
@@ -489,6 +520,17 @@ export function CurrentAffairsPage() {
               </button>
               <button
                 type="button"
+                onClick={() => setViewMode("daily")}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                  viewMode === "daily"
+                    ? "bg-white text-indigo-700 shadow-xs dark:bg-slate-900 dark:text-indigo-300"
+                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
+                }`}
+              >
+                <Calendar size={13} /> Daily
+              </button>
+              <button
+                type="button"
                 onClick={() => setViewMode("timeline")}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                   viewMode === "timeline"
@@ -600,6 +642,27 @@ export function CurrentAffairsPage() {
       ) : viewMode === "timeline" ? (
         <div className="space-y-4">
           {filteredItems.map((item) => renderCard(item, false))}
+        </div>
+      ) : viewMode === "daily" ? (
+        <div className="space-y-6">
+          {groupedByDate.map(({ date, entries }) => (
+            <section key={date} className="space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1 text-xs font-extrabold tracking-wide text-white dark:bg-indigo-600">
+                  <Calendar size={12} />
+                  {formatDateHeading(date)}
+                </span>
+                <span className="text-xs font-semibold text-slate-400">
+                  {entries.length} {entries.length === 1 ? "update" : "updates"}
+                </span>
+                <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                {entries.map((entry) => renderCard(entry, true))}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <div className="space-y-8">
