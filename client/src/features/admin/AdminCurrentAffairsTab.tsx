@@ -13,19 +13,19 @@ const RSS_PRESETS: Array<{
   category: CurrentAffairCategory;
 }> = [
   {
-    label: "The Hindu — Kerala (English)",
-    url: "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
-    category: "kerala",
-  },
-  {
-    label: "The Hindu — National (English)",
-    url: "https://www.thehindu.com/news/national/feeder/default.rss",
-    category: "national",
-  },
-  {
-    label: "24 News — Malayalam",
+    label: "24 News — Malayalam (Kerala)",
     url: "https://www.twentyfournews.com/feed",
     category: "kerala",
+  },
+  {
+    label: "Reporter Live — Malayalam (Kerala)",
+    url: "https://www.reporterlive.com/feed",
+    category: "kerala",
+  },
+  {
+    label: "Google News — Malayalam (National)",
+    url: "https://news.google.com/rss?hl=ml&gl=IN&ceid=IN:ml",
+    category: "national",
   },
 ];
 

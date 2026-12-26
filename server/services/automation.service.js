@@ -12,19 +12,19 @@ const LETTER_TO_INDEX = { A: 0, B: 1, C: 2, D: 3 };
 
 const DEFAULT_RSS_FEEDS = [
   {
-    name: "The Hindu - Kerala",
-    url: "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
-    category: "kerala",
-  },
-  {
-    name: "The Hindu - National",
-    url: "https://www.thehindu.com/news/national/feeder/default.rss",
-    category: "national",
-  },
-  {
     name: "24 News - Malayalam",
     url: "https://www.twentyfournews.com/feed",
     category: "kerala",
+  },
+  {
+    name: "Reporter Live - Malayalam",
+    url: "https://www.reporterlive.com/feed",
+    category: "kerala",
+  },
+  {
+    name: "Google News - Malayalam (National)",
+    url: "https://news.google.com/rss?hl=ml&gl=IN&ceid=IN:ml",
+    category: "national",
   },
 ];
 

@@ -4,16 +4,16 @@ import { fetchRssCurrentAffairsDrafts } from "../services/automation.service.js"
 
 const AUTO_FEEDS = [
   {
-    url: "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
-    category: "kerala",
-  },
-  {
-    url: "https://www.thehindu.com/news/national/feeder/default.rss",
-    category: "national",
-  },
-  {
     url: "https://www.twentyfournews.com/feed",
     category: "kerala",
+  },
+  {
+    url: "https://www.reporterlive.com/feed",
+    category: "kerala",
+  },
+  {
+    url: "https://news.google.com/rss?hl=ml&gl=IN&ceid=IN:ml",
+    category: "national",
   },
 ];
 
