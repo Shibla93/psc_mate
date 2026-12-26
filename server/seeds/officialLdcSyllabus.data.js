@@ -495,43 +495,6 @@ export const ldcSyllabus = [
           { id: "ml12", title: "പിരിച്ചെഴുതൽ" },
           { id: "ml13", title: "ഘടകപദം (വാക്യം ചേർത്തെഴുതുക)" }
         ]
-      },
-      {
-        id: "kannada",
-        title: "കന്നഡ",
-        children: [
-          { id: "kn1", title: "പദശുദ്ധി / ശരിയായ പദം (Word Purity / Correct Word)" },
-          { id: "kn2", title: "ശരിയായ വാക്യം (Correct Sentence)" },
-          { id: "kn3", title: "പരിഭാഷ (Translation)" },
-          { id: "kn4", title: "ഒറ്റവാക്ക് / ഏകപദം (One Word Substitution)" },
-          { id: "kn5", title: "പര്യായപദങ്ങൾ (Synonyms)" },
-          { id: "kn6", title: "വിപരീതപദങ്ങൾ (Antonyms)" },
-          { id: "kn7", title: "ശൈലികളും പഴഞ്ചൊല്ലുകളും (Idioms and Proverbs)" },
-          { id: "kn8", title: "തുല്യപദം (Equivalent Word)" },
-          { id: "kn9", title: "പദങ്ങൾ ചേർക്കുക (Join the Word)" },
-          { id: "kn10", title: "സ്ത്രീലിംഗം, പുല്ലിംഗം (Gender)" },
-          { id: "kn11", title: "വചനം (Number)" },
-          { id: "kn12", title: "ക്രമപ്പെടുത്തി എഴുതുക (Sort and Write)" }
-        ]
-      },
-      {
-        id: "tamil",
-        title: "തമിഴ്",
-        children: [
-          { id: "ta1", title: "ശരിയായ പദം (Correct Word)" },
-          { id: "ta2", title: "ശരിയായ വാക്യഘടന (Correct Structure of Sentence)" },
-          { id: "ta3", title: "പരിഭാഷ (Translation)" },
-          { id: "ta4", title: "ഏകപദം (Single Word)" },
-          { id: "ta5", title: "പര്യായപദങ്ങൾ (Synonyms)" },
-          { id: "ta6", title: "വിപരീതപദങ്ങൾ (Antonyms / Opposite)" },
-          { id: "ta7", title: "പ്രയോഗങ്ങളും പഴഞ്ചൊല്ലുകളും (Phrases and Proverbs)" },
-          { id: "ta8", title: "തുല്യപദം (Equal Word)" },
-          { id: "ta9", title: "പദങ്ങൾ ചേർക്കുക (Join the Word)" },
-          { id: "ta10", title: "ലിംഗവർഗ്ഗീകരണം: സ്ത്രീലിംഗം, പുല്ലിംഗം (Gender Classification)" },
-          { id: "ta11", title: "ഏകവചനം, ബഹുവചനം (Singular, Plural)" },
-          { id: "ta12", title: "വേർതിരിച്ചെഴുതുക (Separate)" },
-          { id: "ta13", title: "പ്രയോഗങ്ങൾ ചേർക്കുക (Adding Phrases)" }
-        ]
       }
     ]
   }
