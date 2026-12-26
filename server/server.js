@@ -4,6 +4,7 @@ import { connectDB } from "./config/db.js";
 import { env, validateEnv } from "./config/env.js";
 import { startCurrentAffairsCron } from "./jobs/currentAffairsCron.js";
 import { startDailyMockTestCron } from "./jobs/dailyMockTestCron.js";
+import { startTelegramSyncCron } from "./jobs/telegramCron.js";
 
 let server;
 
@@ -13,6 +14,7 @@ const startServer = async () => {
     await connectDB();
     startCurrentAffairsCron();
     startDailyMockTestCron();
+    startTelegramSyncCron();
 
     server = app.listen(env.port, () => {
       console.log(`PSC Mate server running in ${env.nodeEnv} mode on port ${env.port}`);
