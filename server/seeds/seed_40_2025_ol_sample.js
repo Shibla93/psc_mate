@@ -7,7 +7,8 @@ import { User } from "../models/User.js";
 
 const EXAM_NAME = "Kerala PSC 40/2025/OL (Provisional Answer Key)";
 const EXAM_YEAR = 2025;
-const MOCK_TEST_TITLE = "40/2025/OL — Official PSC 2025 PYQ Mock Test (49 Qs)";
+const MOCK_TEST_TITLE = "40/2025/OL — Official PSC 2025 Full PYQ Mock Test (100 Qs)";
+const OLD_MOCK_TEST_TITLE = "40/2025/OL — Official PSC 2025 PYQ Mock Test (49 Qs)";
 
 // Extracted visually from official Kerala PSC 40/2025/OL Provisional Answer Key PDF (pages 1–10)
 const QUESTIONS = [
@@ -469,6 +470,437 @@ const QUESTIONS = [
     options: ["a + 16d", "a + 15d", "a + 14d", "a + 13d"],
     correctOptionIndex: 1,
   },
+  // Pages 11–21 (Q50–Q100)
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl: "x/3 = y/4 = z/7 ആണെങ്കിൽ (x + y + z) : z =",
+    options: ["1:7", "7:1", "1:2", "2:1"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl:
+      "ഒരു ചതുരത്തിന്റെ നീളവും വീതിയും 4 : 3 എന്ന അംശബന്ധത്തിലാണ്. അതിന്റെ വികർണ്ണത്തിന്റെ നീളം 25 cm ആണെങ്കിൽ ചുറ്റളവ് എത്ര?",
+    options: ["56 cm", "65 cm", "70 cm", "75 cm"],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl: "താഴെ തന്നിരിക്കുന്നവയിൽ ശരിയായ പ്രസ്താവന ഏത്?",
+    options: [
+      "0.09 > 7/8",
+      "6% < 0.09",
+      "8.0 × 10⁻³ > 8/100",
+      "0.09 > 66 × 10⁻²",
+    ],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl:
+      "'A'-യുടെ വരുമാനം 'B'-യുടെ വരുമാനത്തേക്കാൾ 60% കൂടുതലാണെങ്കിൽ, 'B'-യുടെ വരുമാനം 'A'-യുടെ വരുമാനത്തേക്കാൾ എത്ര ശതമാനം കുറവായിരിക്കും?",
+    options: ["37%", "37.15%", "37.25%", "37.5%"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl:
+      "തുടക്കത്തിൽ 70 km/hr വേഗതയിൽ സഞ്ചരിക്കുന്ന ഒരു കാർ ഓരോ 2 മണിക്കൂറിലും വേഗത 10 km/hr വർദ്ധിപ്പിക്കുന്നുവെങ്കിൽ, കാർ 345 km സഞ്ചരിക്കാൻ എടുക്കുന്ന സമയം:",
+    options: ["2¼ മണിക്കൂർ", "4½ മണിക്കൂർ", "4 മണിക്കൂർ 5 മിനിട്ട്", "3 മണിക്കൂർ"],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl:
+      "'a'-യുടെയും 'b'-യുടെയും ഉ.സാ.ഘ.യും ല.സാ.ഗു.വും യഥാക്രമം 'x'-ഉം 'y'-ഉം ആണ്. കൂടാതെ a + b = x + y ആണെങ്കിൽ x² + y² = ______.",
+    options: ["a² − b²", "2a² + b²", "a² + b²", "a² + 2b²"],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl: "ab²m = (2ab + 5b)² − (2ab − 5b)² ആണെങ്കിൽ m-ന്റെ വില:",
+    options: ["100", "−100", "−40", "40"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl:
+      "ഒരു കരാറുകാരന് ഒരു നിശ്ചിത ജോലി നിശ്ചിത എണ്ണം തൊഴിലാളികളെ ഉപയോഗിച്ച് 9 ദിവസം കൊണ്ട് തീർക്കാൻ കഴിയും. എന്നാൽ 6 തൊഴിലാളികൾ ആദ്യ ദിവസം വന്നില്ല. ബാക്കിയുള്ള തൊഴിലാളികൾക്ക് ആ ജോലി 15 ദിവസത്തിൽ പൂർത്തിയാക്കാൻ കഴിയുമെങ്കിൽ, യഥാർത്ഥത്തിൽ എത്ര തൊഴിലാളികളാണ് ജോലി ചെയ്യേണ്ടിയിരുന്നത്?",
+    options: ["15", "12", "18", "24"],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl:
+      "അനിൽ ജഷാദിൽ നിന്നും രണ്ട് വർഷത്തേക്ക് 6% സാധാരണ പലിശയ്ക്ക് 12000 രൂപ കടം വാങ്ങി. ഈ തുക 6% വാർഷിക കൂട്ടു പലിശയ്ക്ക് കടം വാങ്ങിയിരുന്നെങ്കിൽ, പലിശയിനത്തിൽ എത്ര അധിക തുക നൽകേണ്ടി വരും?",
+    options: ["432 രൂപ", "43.20 രൂപ", "144 രൂപ", "14.40 രൂപ"],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl:
+      "7 cm ആരമുള്ള ഒരു ഇരുമ്പ് ഗോളം ഉരുക്കി 0.2 cm വ്യാസമുള്ള ഒരു കമ്പിയാക്കി മാറ്റുന്നു. കമ്പിയുടെ നീളം കണ്ടെത്തുക.",
+    options: ["457.33 മീറ്റർ", "475.33 മീറ്റർ", "547.33 മീറ്റർ", "745.33 മീറ്റർ"],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "arithmetic-mental-ability",
+    questionMl:
+      "33 മീറ്റർ തുണി വിൽക്കുന്നതിലൂടെ ഒരു വസ്ത്രവ്യാപാരിക്ക്, 3 മീറ്റർ തുണിയുടെ വിൽപന വിലയ്ക്ക് തുല്യമായ തുക നഷ്ടം വരുന്നു. അയാളുടെ ലാഭ/നഷ്ട ശതമാനം:",
+    options: ["8⅓% ലാഭം", "8⅓% നഷ്ടം", "7% ലാഭം", "7% നഷ്ടം"],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "പഠനപ്രവർത്തനങ്ങൾ ഏറ്റെടുക്കുമ്പോൾ ചുവടെ കൊടുത്തിരിക്കുന്ന തെറ്റുകൾ വരുത്തുന്നതിന് കാരണം എന്ത്?\n1. തെറ്റിച്ചു വായിക്കുക.\n2. വാക്കുകളിലെ അക്ഷരങ്ങൾ മാത്രം വായിക്കുക.\n3. കണ്ണാടിയിൽ കാണുന്നതുപോലെ എഴുതുക.\n4. M ഉം W തമ്മിലും W ഉം Mഉം തമ്മിലും എഴുതുമ്പോൾ തിരിഞ്ഞു പോകുക.",
+    options: [
+      "ഡിസ്കാൽകുലിയയും അനോറക്സിയയും",
+      "ഡിസ്ഗ്രാഫിയയും ഡിസ്‌ലക്സിയയും",
+      "ഡിസ്ഗ്രാഫിയയും അനോറക്സിയയും",
+      "മുകളിൽ പറഞ്ഞവയൊന്നും അല്ല",
+    ],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "താഴെപ്പറയുന്നവയിൽ ഏതെല്ലാമാണ് ഓട്ടിസം ബാധിച്ച കുട്ടികളുടെ പൊതുസ്വഭാവ സവിശേഷതകൾ?\nI. ഒരിടത്തും അടങ്ങിയിരിക്കാത്ത പ്രകൃതം.\nII. കളിപ്പാട്ടങ്ങളും മറ്റു വസ്തുക്കളും നിരനിരയായി വയ്ക്കുക.\nIII. ആശ്ലേഷണവും ലാളന തുടങ്ങിയ ശാരീരിക സ്പർശങ്ങൾ ഇഷ്ടപ്പെടാതിരിക്കുക.\nIV. കൈകളും ശരീരഭാഗങ്ങളും പ്രത്യേക രീതിയിൽ ചലിപ്പിക്കുക.",
+    options: ["I, II, III, IV & V", "I, II & IV", "I, III & IV", "II, III & IV"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "ആമോദിൻ ഏഴാം ക്ലാസിലെ സാമൂഹ്യശാസ്ത്ര പഠനവുമായി ബന്ധപ്പെട്ട് മാപ്പ് തയ്യാറാക്കുന്നതിനും മോഡലുകൾ നിർമ്മിക്കുന്നതിനും അതിസമർത്ഥനാണ്. ഏത് ബുദ്ധിയിൽ ആണ് അവൻ മികവ് പുലർത്തുന്നത്?",
+    options: [
+      "വ്യക്തിയാന്തര ബുദ്ധി",
+      "ശാരീരിക ചലനപരമായ ബുദ്ധി",
+      "ദൃശ്യസ്ഥലപരമായ ബുദ്ധി",
+      "പ്രകൃതിപരമായ ബുദ്ധി",
+    ],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "താഴെപ്പറയുന്നവയിൽ ഗിൽഫോർഡ് മുന്നോട്ടുവെച്ച ബുദ്ധിയുമായി ബന്ധപ്പെട്ട സിദ്ധാന്തം ഏത്?",
+    options: [
+      "ത്രിമുഖ സിദ്ധാന്തം",
+      "ബഹുഘടക സിദ്ധാന്തം",
+      "ദ്വി ഘടക സിദ്ധാന്തം",
+      "ട്രയാർക്കിക് സിദ്ധാന്തം",
+    ],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl: "താഴെപ്പറയുന്നവയിൽ ശരിയായ പട്ടിക ഏത്?",
+    options: [
+      "ശാരീരിക ചാലക വികാസം - ഹാവി ഗസ്റ്റ്; വികസന പ്രവൃത്തി - ഹാർ ലോക്ക്; മാനവ വികസന തത്വശാസ്ത്രജ്ഞൻ - ഏണസ്റ്റ് ആർ ഹിൽ ഗാർഡ്; വിഭജിതബോധന തത്വം - ആർനോൾഡ് ഗസേൽ",
+      "ശാരീരിക ചാലക വികാസം - ഏണസ്റ്റ് ആർ ഹിൽ ഗാർഡ്; വികസന പ്രവൃത്തി - ഹാവിഗസ്റ്റ്; മാനവ വികസന തത്വശാസ്ത്രജ്ഞൻ - ആർനോൾഡ് ഗസേൽ; വിഭജിതബോധന തത്വം - ഹാർലോക്ക്",
+      "ശാരീരിക ചാലക വികാസം - ഹാർലോക്ക്; വികസന പ്രവൃത്തി - ഹാവി ഗസ്റ്റ്; മാനവ വികസന തത്വശാസ്ത്രജ്ഞൻ - ആർനോൾഡ് ഗസേൽ; വിഭജിതബോധന തത്വം - ഏണസ്റ്റ് ആർ ഹിൽ ഗാർഡ്",
+      "ശാരീരിക ചാലക വികാസം - ഏണസ്റ്റ് ആർ ഹിൽ ഗാർഡ്; വികസന പ്രവൃത്തി - ഹാവിഗസ്റ്റ്; മാനവ വികസന തത്വശാസ്ത്രജ്ഞൻ - ആർനോൾഡ് ഗസേൽ; വിഭജിതബോധന തത്വം - ഹാർലോക്ക്",
+    ],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "താഴെ പറയുന്ന ടെസ്റ്റുകൾ എന്ത് കണ്ടെത്തുന്നതിനാണ്?\n1. മിനസോട്ട മെക്കാനിക്കൽ കോംപ്രിഹെൻഷൻ ടെസ്റ്റ്\n2. മിനസോട്ട മെക്കാനിക്കൽ അസംബ്ലി\n3. ഒ കോണർ ഫിംഗർ ഡെക്സ്റ്ററിറ്റി\n4. കോക്സ് ഓർലിസ് പ്രഗ്നോസ്റ്റിക് ടെസ്റ്റ്",
+    options: [
+      "അഭിക്ഷമത",
+      "അഭിഭാവം",
+      "അഭിക്ഷമതയും അഭിഭാവവും",
+      "മുകളിൽ പറഞ്ഞവയൊന്നുമല്ല",
+    ],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl: "അഭിപ്രേരണയെ നിർണ്ണയിക്കുന്നത്?",
+    options: ["പരാജയ ഭീതി", "മത്സരം", "അഭിരുചി", "മുകളിൽ പറഞ്ഞവയെല്ലാം"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "പെൺകുട്ടികളുടെ വിദ്യാഭ്യാസവും ഭാവിയിലുള്ള സാമ്പത്തിക സുരക്ഷയും ഉറപ്പാക്കുന്ന സർക്കാർ പദ്ധതി:",
+    options: [
+      "സംയോജന ശിശു സംരക്ഷണ പദ്ധതി",
+      "സുകന്യ സമൃദ്ധി യോജന",
+      "ബേട്ടി ബച്ചാവോ ബേട്ടി പഠാവോ",
+      "മുകളിൽ പറഞ്ഞവയൊന്നും അല്ല",
+    ],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "താഴെപ്പറയുന്ന പാരമ്പര്യ നിയമങ്ങൾ ആവിഷ്കരിച്ച ശാസ്ത്രജ്ഞൻ ആര്?\n1. സമാനമായത് സമാനമായവരെ ജനിപ്പിക്കുന്നു എന്ന ആശയം\n2. വിചലന നിയമം\n3. പ്രത്യാവർത്തന നിയമം",
+    options: ["വുഡ് വർത്ത്", "ഷീസിംഗർ", "എച്ച്.എച്ച്. ഗൊദാർദ്", "മെൻഡൽ"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "താഴെക്കൊടുത്തിരിക്കുന്നവയിൽ ക്രഷ്മറുടെ വ്യക്തിത്വത്തിന്റെ വർഗ്ഗീകരണത്തിൽ ഉൾപ്പെടാത്തവ ഏതെല്ലാം?\n1. പിക്നിക്  2. എക്ടോമോർഫിക്  3. അസ്തനിക്  4. എൻഡോ മോർഫിക്",
+    options: ["രണ്ടും മൂന്നും", "ഒന്നും രണ്ടും", "ഒന്നും മൂന്നും", "രണ്ടും നാലും"],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "താഴെ കൊടുത്തിരിക്കുന്ന പ്രസ്താവനകളിൽ സഹവർത്തിത പഠനവുമായി ബന്ധപ്പെട്ടവ ഏതെല്ലാം?\n1. അധ്യാപകരും കുട്ടികളും തമ്മിൽ അറിവും അധികാരവും പങ്കുവയ്ക്കും.\n2. ഒരു സംഘം പഠിതാക്കൾ ഒരുമിച്ച് ഒരു ലക്ഷ്യത്തിനായി പ്രവർത്തിക്കുന്നു.\n3. പഠന ലക്ഷ്യവും ചുമതലയും അധ്യാപകർ നിശ്ചയിക്കും.\n4. പഠന ലക്ഷ്യം ചുമതല ഇവ നിശ്ചയിക്കുന്നതിന് പഠിതാക്കൾക്ക് കൂടി അവസരം.\n5. അധ്യാപകൻ ഒരു സഹായി എന്ന നിലയിൽ മാത്രം പ്രവർത്തിക്കുന്നു.",
+    options: ["2, 3 & 5", "1, 3, 4 & 5", "1, 2, 4 & 5", "1, 2, 3, 4 & 5"],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "കുട്ടികൾ പാവക്കുട്ടികൾക്ക് ആഹാരം നൽകുന്നത് കണ്ടിട്ടില്ലേ? പിയാഷെയുടെ അഭിപ്രായത്തിൽ ഏത് വികാസ ഘട്ടത്തിന്റെ സവിശേഷതയാണ് സചേതനചിന്ത?",
+    options: [
+      "ഇന്ദ്രിയ ചാലകഘട്ടം",
+      "പ്രാഗ് മനോവ്യാപാരഘട്ടം",
+      "മൂർത്ത മനോവ്യാപാരഘട്ടം",
+      "ഔപചാരിക മനോവ്യാപാര ഘട്ടം",
+    ],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "സ്ത്രീ സംരക്ഷണ നിയമങ്ങൾ:\nI. ആർട്ടിക്കിൾ 15(3)  II. ആർട്ടിക്കിൾ 51(a)  III. ആർട്ടിക്കിൾ 14  IV. ആർട്ടിക്കിൾ 39(e) & (f)  V. ആർട്ടിക്കിൾ 24",
+    options: ["I, II, III, IV & V", "I, II & III", "I, III & IV", "III, IV & V"],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "ഗാന്ധിജിയുടെ സത്യസന്ധത ആൽപോർട്ടിന്റെ ട്രയിറ്റ് തിയറിയിൽ ഏത് സവിശേഷതകളിൽ ഉൾപ്പെടുന്നു?",
+    options: [
+      "കേന്ദ്ര സവിശേഷതകൾ",
+      "ദ്വിതീയ സവിശേഷതകൾ",
+      "മുഖ്യ സവിശേഷതകൾ",
+      "ബാഹ്യ സവിശേഷതകൾ",
+    ],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "വികലാംഗ ആക്ട് നടപ്പിലാക്കുന്നതിനുള്ള കേന്ദ്ര കോർഡിനേഷൻ കമ്മിറ്റിയുടെ അധ്യക്ഷൻ ആര്?",
+    options: [
+      "കേന്ദ്ര വിദ്യാഭ്യാസ വകുപ്പിന്റെ പ്രിൻസിപ്പൽ സെക്രട്ടറി",
+      "കേന്ദ്ര സാമൂഹിക ക്ഷേമ വകുപ്പ് പ്രിൻസിപ്പൽ സെക്രട്ടറി",
+      "കേന്ദ്ര സാമൂഹിക ക്ഷേമ വകുപ്പ് ചുമതലയുള്ള മന്ത്രി",
+      "കേന്ദ്ര സാമൂഹിക ക്ഷേമ വകുപ്പ് ചുമതലയുള്ള സഹമന്ത്രി",
+    ],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "താഴെക്കൊടുത്തിരിക്കുന്നവയിൽ ഏതെല്ലാം സ്ഥാപനങ്ങളാണ് 1986 ലെ ദേശീയ വിദ്യാഭ്യാസ നയത്തിന്റെ ഭാഗമായി നിലവിൽ വന്നത്?\n1. ബ്ലോക്ക് റിസോഴ്സ് സെന്റർ  2. കേന്ദ്രീയ വിദ്യാലയങ്ങൾ  3. നവോദയ വിദ്യാലയങ്ങൾ  4. ജില്ലാവിദ്യാഭ്യാസ പരിശീലന സ്ഥാപനങ്ങൾ  5. ക്ലസ്റ്റർ റിസോഴ്സ് സെന്റർ",
+    options: ["1, 2, 3", "1, 2 & 4", "1, 2, 4 & 5", "3 & 4"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl: "'Learning without burden' എന്നറിയപ്പെടുന്നത് ഏത്?",
+    options: [
+      "1986ലെ ദേശീയ വിദ്യാഭ്യാസ നയം 'ബോർഡ്തരിക്കേഷൻ കമ്മിറ്റി റിപ്പോർട്ട്'",
+      "2020ലെ ദേശീയ വിദ്യാഭ്യാസ നയം",
+      "കോത്താരി കമ്മീഷൻ റിപ്പോർട്ട്",
+      "യശ്പാൽ കമ്മീഷൻ റിപ്പോർട്ട്",
+    ],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl: "1948 ഏപ്രിൽ 7ന് നിലവിൽ വന്ന ഏജൻസി ഏത്?",
+    options: ["WHO", "UNESCO", "UNICEF", "BSS"],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl:
+      "കേരള പാഠ്യപദ്ധതി സമീപനരേഖയിൽ ഉൾപ്പെടാത്തവ ഏവ?\n1. അധ്യാപക കേന്ദ്രീകൃതം  2. ശിശുകേന്ദ്രീകൃതം  3. ഉല്പന്നകേന്ദ്രീകൃതം  4. ചാക്രികം  5. രേഖീയം  6. പ്രക്രിയാധിഷ്ഠിതം",
+    options: ["1, 2, 3, 4, 5 & 6", "1, 3 & 5", "2, 4, 3 & 6", "2, 4 & 6"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "general-knowledge",
+    questionMl: "താഴെ പറയുന്നവയിൽ ഒരേ വിചാരധാരയിൽ പെടുന്ന ശാസ്ത്രജ്ഞർ ആരെല്ലാം?",
+    options: [
+      "ബ്രൂണർ, വൈഗോട്സ്കി, പിയാഷെ",
+      "കോഫ്ക, കോഹ്ളർ, ടോൾമാൻ",
+      "എറിക്സൺ, തോൺഡൈക്, ബുറേ",
+      "വാട്ട്സൺ, വില്യം ജെയിംസ്, വില്യം വൂണ്ട്",
+    ],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl: "Which of the following sentences correctly uses an article?",
+    options: [
+      "I found cat lying dead in the street.",
+      "Arjun caught an fish from the pond.",
+      "She is best singer in the band.",
+      "They stayed at a hotel near the sea.",
+    ],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl: "Identify the correct sentence with proper subject-verb concord?",
+    options: [
+      "My Cousin and friend have gone.",
+      "Neither he nor his wife was there.",
+      "Either Babu or his brothers is to blame.",
+      "One of my friends are going to Bangalore this evening.",
+    ],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl:
+      "Choose the correct preposition to complete the sentence: I am fond ______ music.",
+    options: ["on", "in", "of", "with"],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl: "Which of the following is a phrasal verb?",
+    options: ["maid-servants", "on time", "first of all", "look into"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl:
+      'Rewrite the sentence using the correct form of a Gerund: "To see is to believe."',
+    options: [
+      "Seeing is to believe.",
+      "To see is believing.",
+      "Seeing is believing.",
+      "None of the above",
+    ],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl: "Which of the following is an example of a Determiner?",
+    options: ["Singing", "Loudly", "Several", "Beautiful"],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl:
+      "In which of the following sentence is the auxiliary verb correctly used?",
+    options: [
+      "He speaks a lot of English.",
+      "A beggar came to my house yesterday.",
+      "They have finished their duty.",
+      "She do not like to play cricket.",
+    ],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl:
+      "What are the fundamental abilities required for effective language learning?",
+    options: [
+      "Focusing on popular Grammar Text Books",
+      "Memorizing Vocabulary",
+      "Acquiring listening, speaking, reading and writing skills",
+      "None of the above",
+    ],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl: "A Great literary or artistic work is known as ______",
+    options: ["Milestone", "Modus Operandi", "Methodology", "Magnum Opus"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "general-english",
+    questionMl:
+      "The key objectives to build a strong foundation in communication skills in lower primary classes include:\n(i) To teach scientific experimentation.\n(ii) Develop writing and speaking skills.\n(iii) Improve listening and understanding.\n(iv) Develop drawing skills.",
+    options: [
+      "Only (ii) & (iii)",
+      "Only (i) & (ii)",
+      "All of the above (i), (ii), (iii), (iv)",
+      "Only (i) and (iii)",
+    ],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl: "സഹരക്ഷാകർതൃത്വം/മെന്ററിംഗ് (Mentoring) ലക്ഷ്യമാക്കുന്നതെന്ത്?",
+    options: [
+      "മാതാപിതാക്കൾ നഷ്ടപ്പെട്ട വിദ്യാർത്ഥികളെ സംരക്ഷിക്കുക",
+      "വിദ്യാർത്ഥികളുടെ കുടുംബത്തിന്റെ സാമ്പത്തിക സുരക്ഷിതത്വം ഉറപ്പാക്കുക",
+      "വിദ്യാർത്ഥികളുടെ പഠന പുരോഗതിയും വ്യക്തിവികാസവും ഉറപ്പുവരുത്തുക",
+      "മെച്ചപ്പെട്ട ചികിത്സാസൗകര്യങ്ങൾ ലഭ്യമാക്കുക",
+    ],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl: "'പുതുമലയാളത്തൻ മഹേശ്വരൻ' എന്ന് എഴുത്തച്ഛനെ വിശേഷിപ്പിച്ചതാര്?",
+    options: ["ഒ എൻ വി", "വള്ളത്തോൾ", "വയലാർ", "ജി ശങ്കരക്കുറുപ്പ്"],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl: "'രാഷ്ട്രീയ ആക്ഷേപഹാസ്യ നോവൽ' എന്ന് വിശേഷിപ്പിക്കാവുന്ന കൃതി ഏത്?",
+    options: ["ധർമ്മപുരാണം", "അവകാശികൾ", "നാലുകെട്ട്", "ഇന്ദുലേഖ"],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl: "'അധ്യാപകകഥകൾ' രചിച്ചതാര്?",
+    options: ["അക്ബർ കക്കട്ടിൽ", "ടിവി കൊച്ചുബാവ", "എസ് ഹരീഷ്", "കെ ആർ മീര"],
+    correctOptionIndex: 0,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl: "രണ്ടു പദങ്ങൾക്കും തുല്യപ്രാധാന്യമുള്ള സമാസം ഏത്?",
+    options: ["തത്പുരുഷൻ", "ദ്വന്ദ്വൻ", "ബഹുവ്രീഹി", "അവ്യയീഭാവൻ"],
+    correctOptionIndex: 1,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl:
+      "പഠന പ്രവർത്തനങ്ങളുടെ ഭാഗമായി വാർഷികാസൂത്രണം, യൂണിറ്റ് ആസൂത്രണം, ദൈനംദിനാസൂത്രണം ഇവ തയ്യാറാക്കേണ്ടത് ആര്?",
+    options: ["സ്കൂൾ പിടിഎ", "വിദ്യാർത്ഥികൾ", "സ്കൂൾ മാനേജ്മെന്റ് കമ്മിറ്റി", "അധ്യാപകർ"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl: "'ആത്മകഥയ്ക്ക് ഒരാമുഖം' എഴുതിയതാര്?",
+    options: ["മാധവിക്കുട്ടി", "പി വത്സല", "കെ ആർ മീര", "ലളിതാംബിക അന്തർജനം"],
+    correctOptionIndex: 3,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl: "'നിന്നുപോയി' എന്ന പ്രയോഗത്തിലെ 'പോയി' എന്ന പദം ഏത് വിഭാഗത്തിൽപ്പെടുന്നു?",
+    options: ["കർത്തരിപ്രയോഗം", "കർമ്മണിപ്രയോഗം", "അനുപ്രയോഗം", "പ്രാക്പ്രയോഗം"],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl: "'സർവ്വഭാഷാവ്യാകരണം' (Universal Grammar) എന്ന ആശയം അവതരിപ്പിച്ചത്?",
+    options: ["ജീൻ പിയാഷെ", "ജെറോം എസ് ബ്രൂണർ", "നോം ചോംസ്കി", "ലെവിസ്ട്രോസ്"],
+    correctOptionIndex: 2,
+  },
+  {
+    subjectCode: "regional-language",
+    questionMl: "സമ്പത്ത് + രംഗം - ചേർത്തെഴുതുമ്പോൾ ശരിയായ രൂപം ഏത്?",
+    options: ["സമ്പദ് രംഗം", "സാമ്പത്തികരംഗം", "സമ്പത് രംഗം", "സമ്പത്ത് രംഗം"],
+    correctOptionIndex: 0,
+  },
 ];
 
 const run = async () => {
@@ -519,14 +951,16 @@ const run = async () => {
     inserted += 1;
   }
 
-  let test = await MockTest.findOne({ titleMl: MOCK_TEST_TITLE });
+  let test = await MockTest.findOne({
+    titleMl: { $in: [MOCK_TEST_TITLE, OLD_MOCK_TEST_TITLE] },
+  });
   if (!test) {
     test = await MockTest.create({
       titleMl: MOCK_TEST_TITLE,
       testType: "full_mock",
       subjectId: null,
       questionIds,
-      durationMinutes: 40,
+      durationMinutes: 75,
       marksPerQuestion: 1,
       negativeMark: 0.33,
       isPublished: true,
@@ -534,6 +968,8 @@ const run = async () => {
     });
     console.log("Created published MockTest:", test._id.toString());
   } else {
+    test.titleMl = MOCK_TEST_TITLE;
+    test.durationMinutes = 75;
     test.questionIds = questionIds;
     test.isPublished = true;
     await test.save();
