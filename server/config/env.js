@@ -22,6 +22,8 @@ export const env = {
   enableDailyMockCron: process.env.ENABLE_DAILY_MOCK_CRON === "true",
   dailyMockQuestionCount: Number(process.env.DAILY_MOCK_QUESTION_COUNT) || 25,
   dailyMockDurationMin: Number(process.env.DAILY_MOCK_DURATION_MIN) || 20,
+  telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || "",
+  telegramChannelId: process.env.TELEGRAM_CHANNEL_ID || "",
   smtp: {
     host: process.env.SMTP_HOST || "",
     port: Number(process.env.SMTP_PORT) || 587,
