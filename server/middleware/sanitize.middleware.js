@@ -1,0 +1,26 @@
+const sanitizeValue = (value) => {
+  if (Array.isArray(value)) {
+    return value.map(sanitizeValue);
+  }
+  if (value && typeof value === "object") {
+    const clean = {};
+    for (const [key, val] of Object.entries(value)) {
+      if (key.startsWith("$") || key.includes(".")) {
+        continue;
+      }
+      clean[key] = sanitizeValue(val);
+    }
+    return clean;
+  }
+  return value;
+};
+
+export const sanitizeRequest = (req, _res, next) => {
+  if (req.body && typeof req.body === "object") {
+    req.body = sanitizeValue(req.body);
+  }
+  if (req.params && typeof req.params === "object") {
+    req.params = sanitizeValue(req.params);
+  }
+  next();
+};
