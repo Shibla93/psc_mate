@@ -8,7 +8,7 @@ export const listPublishedCurrentAffairs = async ({
   category,
   dateKey,
   search,
-  limit = 30,
+  limit = 200,
 }) => {
   const filter = { isPublished: true };
 
@@ -26,7 +26,7 @@ export const listPublishedCurrentAffairs = async ({
   const [items, userBookmarks] = await Promise.all([
     CurrentAffair.find(filter)
       .sort({ date: -1, createdAt: -1 })
-      .limit(Math.min(60, Math.max(1, Number(limit) || 30)))
+      .limit(Math.min(500, Math.max(1, Number(limit) || 200)))
       .lean(),
     Bookmark.find({ userId, itemType: "CurrentAffair" })
       .select("itemId")
