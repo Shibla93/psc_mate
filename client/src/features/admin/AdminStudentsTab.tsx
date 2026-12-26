@@ -4,7 +4,15 @@ import { extractApiErrorMessage } from "../../services/api";
 import {
   adminService,
   type AdminStudentRecord,
+  type SubscriptionPlan,
 } from "../../services/adminService";
+
+const PLAN_LABELS: Record<SubscriptionPlan, string> = {
+  free: "Free",
+  exam_pass: "LDC 2027 Pass",
+  monthly: "Monthly",
+  yearly: "Yearly",
+};
 
 export function AdminStudentsTab() {
   const [search, setSearch] = useState("");
@@ -17,8 +25,8 @@ export function AdminStudentsTab() {
   const [managingStudentId, setManagingStudentId] = useState<string | null>(
     null
   );
-  const [plan, setPlan] = useState<"free" | "monthly" | "yearly">("monthly");
-  const [amountInr, setAmountInr] = useState(99);
+  const [plan, setPlan] = useState<SubscriptionPlan>("exam_pass");
+  const [amountInr, setAmountInr] = useState(299);
   const [paymentRef, setPaymentRef] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
 
@@ -64,9 +72,9 @@ export function AdminStudentsTab() {
     }
     const currentPlan = student.subscription?.plan || "free";
     setManagingStudentId(student._id);
-    setPlan(currentPlan === "free" ? "monthly" : currentPlan);
+    setPlan(currentPlan === "free" ? "exam_pass" : currentPlan);
     setAmountInr(
-      student.subscription?.amountInr || (currentPlan === "yearly" ? 499 : 99)
+      student.subscription?.amountInr || 299
     );
     setPaymentRef(student.subscription?.paymentReference || "");
   };
@@ -83,7 +91,7 @@ export function AdminStudentsTab() {
       setManagingStudentId(null);
       await fetchList(search);
       setNotice(
-        `Updated ${student.name}'s subscription to ${plan.toUpperCase()}.`
+        `Updated ${student.name}'s access to ${PLAN_LABELS[plan]}.`
       );
       window.setTimeout(() => setNotice(""), 3000);
     } catch (err) {
@@ -155,7 +163,7 @@ export function AdminStudentsTab() {
                         }`}
                       >
                         <Crown size={11} />
-                        {isExpired ? "Expired" : subPlan}
+                        {isExpired ? "Expired" : PLAN_LABELS[subPlan]}
                       </span>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
@@ -169,9 +177,13 @@ export function AdminStudentsTab() {
                     </div>
                     <p className="mt-0.5 text-xs text-slate-400">
                       {stu.email}
-                      {sub?.expiresAt && subPlan !== "free"
-                        ? ` • Expires: ${new Date(sub.expiresAt).toLocaleDateString()}`
-                        : ""}
+                      {subPlan === "exam_pass"
+                        ? sub?.expiresAt
+                          ? ` • Until Exam (${new Date(sub.expiresAt).toLocaleDateString()})`
+                          : " • Valid until LDC 2027 exam completes"
+                        : sub?.expiresAt && subPlan !== "free"
+                          ? ` • Expires: ${new Date(sub.expiresAt).toLocaleDateString()}`
+                          : ""}
                       {sub?.paymentReference
                         ? ` • Ref: ${sub.paymentReference}`
                         : ""}
@@ -219,20 +231,16 @@ export function AdminStudentsTab() {
                       <select
                         value={plan}
                         onChange={(e) => {
-                          const next = e.target.value as
-                            | "free"
-                            | "monthly"
-                            | "yearly";
+                          const next = e.target.value as SubscriptionPlan;
                           setPlan(next);
-                          if (next === "monthly") setAmountInr(99);
-                          else if (next === "yearly") setAmountInr(499);
-                          else setAmountInr(0);
+                          setAmountInr(next === "free" ? 0 : 299);
                         }}
                         className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
                       >
+                        <option value="exam_pass">
+                          LDC 2027 Exam Pass (One-Time)
+                        </option>
                         <option value="free">Free</option>
-                        <option value="monthly">Monthly (30 days)</option>
-                        <option value="yearly">Yearly (365 days)</option>
                       </select>
                     </div>
 

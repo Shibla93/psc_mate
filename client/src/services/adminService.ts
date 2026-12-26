@@ -15,8 +15,10 @@ export interface AdminStats {
   currentAffairs: { total: number; published: number };
 }
 
+export type SubscriptionPlan = "free" | "monthly" | "yearly" | "exam_pass";
+
 export interface AdminStudentSubscription {
-  plan: "free" | "monthly" | "yearly";
+  plan: SubscriptionPlan;
   status: "active" | "expired" | "cancelled" | "pending";
   expiresAt?: string | null;
   amountInr?: number;
@@ -134,7 +136,7 @@ export const adminService = {
   async setStudentSubscription(
     studentId: string,
     payload: {
-      plan: "free" | "monthly" | "yearly";
+      plan: SubscriptionPlan;
       durationDays?: number;
       amountInr?: number;
       paymentReference?: string;

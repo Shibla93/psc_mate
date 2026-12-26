@@ -10,7 +10,7 @@ const subscriptionSchema = new mongoose.Schema(
     },
     plan: {
       type: String,
-      enum: ["free", "monthly", "yearly"],
+      enum: ["free", "monthly", "yearly", "exam_pass"],
       default: "free",
     },
     status: {
@@ -27,7 +27,11 @@ const subscriptionSchema = new mongoose.Schema(
       default: null,
       validate: {
         validator(value) {
-          if (this.plan !== "free" && !value) {
+          if (
+            this.plan !== "free" &&
+            this.plan !== "exam_pass" &&
+            !value
+          ) {
             return false;
           }
           return true;

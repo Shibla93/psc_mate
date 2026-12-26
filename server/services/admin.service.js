@@ -139,7 +139,15 @@ export const updateStudentSubscriptionForAdmin = async ({
 
   const now = new Date();
   let expiresAt = null;
-  if (payload.plan === "monthly") {
+  if (payload.plan === "exam_pass") {
+    const examSetting = await AppSetting.findOne({ key: "ldc_2027_exam" }).lean();
+    if (examSetting?.isExamDateAnnounced && examSetting?.officialExamDate) {
+      // Valid through the official exam day (+1 day buffer)
+      expiresAt = new Date(
+        new Date(examSetting.officialExamDate).getTime() + 24 * 60 * 60 * 1000
+      );
+    }
+  } else if (payload.plan === "monthly") {
     const days = payload.durationDays || 30;
     expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
   } else if (payload.plan === "yearly") {

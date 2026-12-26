@@ -5,7 +5,7 @@ export const updateStudentStatusSchema = z.object({
 });
 
 export const updateStudentSubscriptionSchema = z.object({
-  plan: z.enum(["free", "monthly", "yearly"]),
+  plan: z.enum(["free", "monthly", "yearly", "exam_pass"]),
   durationDays: z.number().int().min(1).max(1095).optional(),
   amountInr: z.number().min(0).max(50000).optional(),
   paymentReference: z.string().trim().max(120).optional(),

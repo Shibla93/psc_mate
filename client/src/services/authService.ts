@@ -18,7 +18,7 @@ export interface AuthUser {
 }
 
 export interface UserSubscription {
-  plan: "free" | "monthly" | "yearly";
+  plan: "free" | "monthly" | "yearly" | "exam_pass";
   status: "active" | "expired" | "cancelled" | "pending";
   expiresAt?: string | null;
 }

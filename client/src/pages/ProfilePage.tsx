@@ -52,12 +52,23 @@ export function ProfilePage() {
         <div className="flex flex-col items-start gap-1 sm:items-end">
           <div className="flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide">
             <Crown size={14} />
-            {subscription?.plan || "free"} Plan
+            {subscription?.plan === "exam_pass"
+              ? "LDC 2027 Exam Pass"
+              : `${subscription?.plan || "free"} Plan`}
           </div>
-          {subscription?.plan !== "free" && subscription?.expiresAt && (
+          {subscription?.plan === "exam_pass" ? (
             <span className="text-[11px] text-indigo-100">
-              Expires {new Date(subscription.expiresAt).toLocaleDateString()}
+              {subscription.expiresAt
+                ? `Valid until exam (${new Date(subscription.expiresAt).toLocaleDateString()})`
+                : "Valid until LDC 2027 exam completes"}
             </span>
+          ) : (
+            subscription?.plan !== "free" &&
+            subscription?.expiresAt && (
+              <span className="text-[11px] text-indigo-100">
+                Expires {new Date(subscription.expiresAt).toLocaleDateString()}
+              </span>
+            )
           )}
         </div>
       </div>
