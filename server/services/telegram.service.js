@@ -76,7 +76,7 @@ export const syncTelegramInbox = async ({
         if (fileMeta.ok && fileMeta.result?.file_path) {
           const downloadUrl = `https://api.telegram.org/file/bot${botToken}/${fileMeta.result.file_path}`;
           const binRes = await fetch(downloadUrl, {
-            signal: AbortSignal.timeout(30000),
+            signal: AbortSignal.timeout(120000),
           });
           if (binRes.ok) {
             const buffer = Buffer.from(await binRes.arrayBuffer());
@@ -88,8 +88,9 @@ export const syncTelegramInbox = async ({
     }
 
     // 2) Save forwarded text notes (or captions >= 20 chars) as Draft CA items
+    // Skip promotional "Join Telegram / t.me/" captions
     const text = (msg.text || msg.caption || "").trim();
-    if (text.length >= 20) {
+    if (text.length >= 20 && !/t\.me\/|join\s*(telegram|channel)/i.test(text)) {
       const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
       const titleMl = lines[0].slice(0, 180);
       const summaryMl = text.slice(0, 2000);
