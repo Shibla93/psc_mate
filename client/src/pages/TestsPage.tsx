@@ -60,6 +60,7 @@ export function TestsPage() {
 
   // Mock Tests list state
   const [testTypeFilter, setTestTypeFilter] = useState<TestType | "all">("all");
+  const [testSearch, setTestSearch] = useState("");
   const [tests, setTests] = useState<MockTestSummary[]>([]);
   const [attempts, setAttempts] = useState<AttemptHistoryItem[]>([]);
 
@@ -548,28 +549,38 @@ export function TestsPage() {
       {/* Tab 1: Mock Exams */}
       {activeTab === "mock_tests" && (
         <>
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { id: "all", label: "All Tests" },
-                { id: "subject", label: "Subject-wise" },
-                { id: "chapter", label: "Chapter-wise" },
-                { id: "full_mock", label: "Full LDC Mock" },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setTestTypeFilter(f.id)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  testTypeFilter === f.id
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: "all", label: "All Tests" },
+                  { id: "subject", label: "Subject-wise" },
+                  { id: "chapter", label: "Chapter-wise" },
+                  { id: "full_mock", label: "Full Exam Papers" },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setTestTypeFilter(f.id)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    testTypeFilter === f.id
+                      ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                      : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <input
+              type="text"
+              value={testSearch}
+              onChange={(e) => setTestSearch(e.target.value)}
+              placeholder="Search History, Physics, Geography..."
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:w-64"
+            />
           </div>
 
           {loading ? (
@@ -581,71 +592,141 @@ export function TestsPage() {
                 />
               ))}
             </div>
-          ) : tests.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center dark:border-slate-700 dark:bg-slate-900">
-              <ClipboardCheck className="mx-auto text-slate-400" size={30} />
-              <p className="mt-3 text-sm font-semibold">
-                No published mock tests yet
-              </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Verified questions and LDC mock tests published through the
-                Admin Panel will appear here.
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {tests.map((test) => (
-                <div
-                  key={test._id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                          {test.testType.replace("_", " ")}
+          ) : (() => {
+            const q = testSearch.trim().toLowerCase();
+            const visibleTests = q
+              ? tests.filter(
+                  (t) =>
+                    t.titleMl.toLowerCase().includes(q) ||
+                    (t.titleEn || "").toLowerCase().includes(q) ||
+                    (t.subject?.titleMl || "").toLowerCase().includes(q)
+                )
+              : tests;
+
+            if (visibleTests.length === 0) {
+              return (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center dark:border-slate-700 dark:bg-slate-900">
+                  <ClipboardCheck className="mx-auto text-slate-400" size={30} />
+                  <p className="mt-3 text-sm font-semibold">
+                    No matching mock tests found
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Try clearing your search or switching the test type filter.
+                  </p>
+                </div>
+              );
+            }
+
+            const renderTestCard = (test: MockTestSummary) => (
+              <div
+                key={test._id}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-indigo-200 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+                          test.testType === "full_mock"
+                            ? "bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300"
+                            : "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
+                        }`}
+                      >
+                        {test.testType === "full_mock"
+                          ? "Full Paper"
+                          : test.testType.replace("_", " ")}
+                      </span>
+                      {test.isPremium && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          PRO
                         </span>
-                        {test.isPremium && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                            PRO
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-xs text-slate-400">
-                        {test.durationMinutes} min • -{test.negativeMark} neg
+                      )}
+                    </div>
+                    <span className="text-xs text-slate-400">
+                      {test.durationMinutes} min • -{test.negativeMark} neg
+                    </span>
+                  </div>
+
+                  <h4 className="mt-2.5 text-base font-bold">
+                    {test.titleMl}
+                  </h4>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {test.questionCount} questions •{" "}
+                    {test.titleEn || test.subject?.titleMl || "All LDC Subjects"}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-slate-800">
+                  <span className="text-xs text-slate-500">
+                    {test.lastAttempt
+                      ? `Last: ${test.lastAttempt.score}/${test.lastAttempt.maxScore} (${test.lastAttempt.accuracyPercent}%)`
+                      : "Not attempted"}
+                  </span>
+
+                  <button
+                    type="button"
+                    disabled={submitting || test.questionCount === 0}
+                    onClick={() => handleStartTest(test._id)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    <Play size={13} />
+                    Start Test
+                  </button>
+                </div>
+              </div>
+            );
+
+            if (testTypeFilter !== "all") {
+              return (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {visibleTests.map(renderTestCard)}
+                </div>
+              );
+            }
+
+            const fullPapers = visibleTests.filter(
+              (t) => t.testType === "full_mock"
+            );
+            const topicTests = visibleTests.filter(
+              (t) => t.testType !== "full_mock"
+            );
+
+            return (
+              <div className="space-y-6">
+                {topicTests.length > 0 && (
+                  <section className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                        Subject & Topic-Wise Tests ({topicTests.length})
+                      </h3>
+                      <span className="text-xs text-slate-500">
+                        History, Geography, Physics, Chemistry, Economics & more
                       </span>
                     </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {topicTests.map(renderTestCard)}
+                    </div>
+                  </section>
+                )}
 
-                    <h4 className="mt-2.5 text-base font-bold">
-                      {test.titleMl}
-                    </h4>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      {test.questionCount} questions •{" "}
-                      {test.subject?.titleMl || "All LDC Subjects"}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-slate-800">
-                    <span className="text-xs text-slate-500">
-                      {test.lastAttempt
-                        ? `Last: ${test.lastAttempt.score}/${test.lastAttempt.maxScore} (${test.lastAttempt.accuracyPercent}%)`
-                        : "Not attempted"}
-                    </span>
-
-                    <button
-                      type="button"
-                      disabled={submitting || test.questionCount === 0}
-                      onClick={() => handleStartTest(test._id)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                    >
-                      <Play size={13} />
-                      Start Test
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                {fullPapers.length > 0 && (
+                  <section className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                        Full Official Exam Papers ({fullPapers.length})
+                      </h3>
+                      <span className="text-xs text-slate-500">
+                        Complete 75-minute timed exams
+                      </span>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {fullPapers.map(renderTestCard)}
+                    </div>
+                  </section>
+                )}
+              </div>
+            );
+          })()}
         </>
       )}
 
