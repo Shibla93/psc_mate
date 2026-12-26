@@ -41,6 +41,64 @@ const stripHtml = (html = "") =>
     .trim();
 
 /**
+ * Auto-classify a Malayalam/English news item into the right Current Affairs category
+ * so Kerala, National, International, Sports, Awards, Science & Schemes stay cleanly separated.
+ */
+export const classifyCurrentAffairCategory = (
+  title = "",
+  summary = "",
+  fallbackCategory = "kerala"
+) => {
+  const text = `${title} ${summary}`.toLowerCase();
+
+  if (
+    /ക്രിക്കറ്റ്|ഫുട്ബോൾ|ഒളിമ്പിക്|സന്തോഷ് ട്രോഫി|ഐപിഎൽ|ipl|fifa|ടെന്നീസ്|ചെസ്|കായിക|മെഡൽ|ചാമ്പ്യൻ|ഗോൾ/.test(
+      text
+    )
+  ) {
+    return "sports";
+  }
+
+  if (
+    /അവാർഡ്|പുരസ്കാര|നൊബേൽ|നോബൽ|ഓസ്കാർ|പത്മ|ഭാരതരത്ന|ജ്ഞാനപീഠ|സാഹിത്യ അക്കാദമി/.test(
+      text
+    )
+  ) {
+    return "awards";
+  }
+
+  if (
+    /isro|ഐഎസ്ആർഒ|നാസ|nasa|ഉപഗ്രഹ|ബഹിരാകാശ|റോക്കറ്റ്|ചന്ദ്രയാൻ|ആദിത്യ|എഐ|ai |സാങ്കേതിക/.test(
+      text
+    )
+  ) {
+    return "science";
+  }
+
+  const isKerala =
+    /കേരള|തിരുവനന്തപുരം|കൊല്ലം|പത്തനംതിട്ട|ആലപ്പുഴ|കോട്ടയം|ഇടുക്കി|എറണാകുളം|കൊച്ചി|തൃശ്ശൂർ|തൃശൂർ|പാലക്കാട്|മലപ്പുറം|കോഴിക്കോട്|വയനാട്|കണ്ണൂർ|കാസർഗോഡ്|കാസര്‍കോട്|പിണറായി|മുഖ്യമന്ത്രി|കെഎസ്ഇബി|കെഎസ്ആർടിസി|പിഎസ്‌സി|പി.എസ്.സി|ശബരിമല|ഗവർണർ|നിയമസഭ|തദ്ദേശ|പഞ്ചായത്ത്|കൊച്ചിൻ|കലക്ടർ/.test(
+      text
+    );
+
+  const isNational =
+    /ഇന്ത്യ|ഡൽഹി|ന്യൂഡൽഹി|കേന്ദ്ര സർക്കാർ|പ്രധാനമന്ത്രി|മോദി|രാഷ്ട്രപതി|പാർലമെന്റ്|ലോക്സഭ|രാജ്യസഭ|സുപ്രീം കോടതി|ആർബിഐ|rbi|ബജറ്റ്|ഉത്തർപ്രദേശ്|തമിഴ്നാട്|കർണാടക|മഹാരാഷ്ട്ര|ഗുജറാത്ത്|ബംഗാൾ|ബീഹാർ|തെലങ്കാന|ആന്ധ്ര|മുംബൈ|ബെംഗളൂരു|ചെന്നൈ/.test(
+      text
+    );
+
+  const isInternational =
+    /യുഎസ്|അമേരിക്ക|ട്രംപ്|റഷ്യ|യുക്രൈൻ|ചൈന|പാക്കിസ്ഥാൻ|പാകിസ്ഥാൻ|ഇസ്രായേൽ|ഗാസ|ഇറാൻ|ബ്രിട്ടൻ|ലണ്ടൻ|ജപ്പാൻ|യൂറോപ്പ്|യുഎൻ|un |ലോകാരോഗ്യ|ആഗോള/.test(
+      text
+    );
+
+  if (isKerala && !isNational) return "kerala";
+  if (isInternational && !isKerala) return "international";
+  if (isNational && !isKerala) return "national";
+  if (isKerala) return "kerala";
+
+  return fallbackCategory;
+};
+
+/**
  * Detect whether a Malayalam PDF uses Unicode or legacy non-Unicode ASCII/custom fonts.
  */
 export const detectPdfEncoding = (buffer, rawText = "") => {
@@ -423,10 +481,16 @@ export const fetchRssCurrentAffairsDrafts = async ({
       continue;
     }
 
+    const resolvedCategory = classifyCurrentAffairCategory(
+      titleMl,
+      summaryMl,
+      category
+    );
+
     const doc = await CurrentAffair.create({
       date: validDate,
       dateKey,
-      category,
+      category: resolvedCategory,
       titleMl,
       summaryMl: summaryMl.slice(0, 2000),
       keyFactsMl: item.link ? [`Source link: ${item.link}`] : [],
