@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import app from "./app.js";
 import { connectDB } from "./config/db.js";
 import { env, validateEnv } from "./config/env.js";
+import { startCurrentAffairsCron } from "./jobs/currentAffairsCron.js";
 
 let server;
 
@@ -9,6 +10,7 @@ const startServer = async () => {
   try {
     validateEnv();
     await connectDB();
+    startCurrentAffairsCron();
 
     server = app.listen(env.port, () => {
       console.log(`PSC Mate server running in ${env.nodeEnv} mode on port ${env.port}`);

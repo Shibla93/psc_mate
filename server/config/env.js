@@ -16,6 +16,8 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || "",
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   resetTokenExpiresMin: Number(process.env.RESET_TOKEN_EXPIRES_MIN) || 15,
+  enableCaCron: process.env.ENABLE_CA_CRON === "true",
+  defaultCaRssUrl: process.env.DEFAULT_CA_RSS_URL || "",
   smtp: {
     host: process.env.SMTP_HOST || "",
     port: Number(process.env.SMTP_PORT) || 587,

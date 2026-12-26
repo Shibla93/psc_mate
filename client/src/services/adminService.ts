@@ -69,6 +69,21 @@ export interface AdminCurrentAffairRecord {
   isPublished: boolean;
 }
 
+export interface ParsedPdfQuestion {
+  questionNumber: number;
+  questionMl: string;
+  options: Array<{ textMl: string }>;
+  correctOptionIndex: number;
+  explanationMl: string;
+}
+
+export interface PdfParseResult {
+  totalPages: number;
+  totalExtracted: number;
+  rawTextPreview: string;
+  parsedQuestions: ParsedPdfQuestion[];
+}
+
 export const adminService = {
   async getStats() {
     const res = await api.get<{ data: AdminStats }>("/admin/stats");
@@ -181,6 +196,17 @@ export const adminService = {
     return res.data.data.count;
   },
 
+  async parseQuestionsPdf(file: File) {
+    const formData = new FormData();
+    formData.append("pdf", file);
+    const res = await api.post<{ data: PdfParseResult }>(
+      "/admin/questions/parse-pdf",
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    );
+    return res.data.data;
+  },
+
   async deleteQuestion(questionId: string) {
     await api.delete(`/admin/questions/${questionId}`);
   },
@@ -203,6 +229,22 @@ export const adminService = {
     isPublished?: boolean;
   }) {
     const res = await api.post("/admin/tests", payload);
+    return res.data.data;
+  },
+
+  async autoGenerateMockTest(payload: {
+    titleMl: string;
+    testType: "full_mock" | "subject";
+    subjectId?: string | null;
+    questionCount: number;
+    durationMinutes: number;
+    negativeMark: number;
+    category: "all" | QuestionCategory;
+    isPublished: boolean;
+  }) {
+    const res = await api.post<{
+      data: { selectedQuestionCount: number; requestedCount: number };
+    }>("/admin/tests/auto-generate", payload);
     return res.data.data;
   },
 
@@ -242,5 +284,21 @@ export const adminService = {
 
   async deleteCurrentAffair(id: string) {
     await api.delete(`/admin/current-affairs/${id}`);
+  },
+
+  async fetchRssCurrentAffairs(payload: {
+    feedUrl?: string;
+    category: CurrentAffairCategory;
+    limit: number;
+  }) {
+    const res = await api.post<{
+      data: {
+        sourceName: string;
+        fetchedTotal: number;
+        createdDrafts: number;
+        skippedDuplicates: number;
+      };
+    }>("/admin/current-affairs/fetch-rss", payload);
+    return res.data.data;
   },
 };

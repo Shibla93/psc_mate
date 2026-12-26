@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Plus, Trash2, Upload } from "lucide-react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { FileUp, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { fetchSyllabus } from "../../redux/slices/syllabusSlice";
 import {
   adminService,
   type AdminQuestionRecord,
+  type ParsedPdfQuestion,
 } from "../../services/adminService";
 import { extractApiErrorMessage } from "../../services/api";
 import type { QuestionCategory } from "../../services/testService";
@@ -17,7 +18,7 @@ export function AdminQuestionsTab() {
   const [filterCategory, setFilterCategory] = useState("");
   const [subjectId, setSubjectId] = useState("");
   const [category, setCategory] =
-    useState<QuestionCategory>("verified_practice");
+    useState<QuestionCategory>("official_pyq");
   const [examName, setExamName] = useState("");
   const [examYear, setExamYear] = useState("");
   const [questionMl, setQuestionMl] = useState("");
@@ -25,9 +26,13 @@ export function AdminQuestionsTab() {
   const [correctIndex, setCorrectIndex] = useState(0);
   const [explanationMl, setExplanationMl] = useState("");
 
-  // Bulk JSON import
+  // Bulk JSON & PDF import state
   const [bulkJson, setBulkJson] = useState("");
   const [showBulk, setShowBulk] = useState(false);
+  const [showPdfImporter, setShowPdfImporter] = useState(false);
+  const [pdfParsing, setPdfParsing] = useState(false);
+  const [pdfQuestions, setPdfQuestions] = useState<ParsedPdfQuestion[]>([]);
+  const [pdfRawPreview, setPdfRawPreview] = useState("");
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -64,7 +69,7 @@ export function AdminQuestionsTab() {
 
   const notify = (msg: string) => {
     setNotice(msg);
-    window.setTimeout(() => setNotice(""), 2600);
+    window.setTimeout(() => setNotice(""), 3000);
   };
 
   const handleAddQuestion = async (e: FormEvent) => {
@@ -122,6 +127,55 @@ export function AdminQuestionsTab() {
     }
   };
 
+  const handlePdfUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError("");
+    setPdfParsing(true);
+    try {
+      const result = await adminService.parseQuestionsPdf(file);
+      setPdfQuestions(result.parsedQuestions);
+      setPdfRawPreview(result.rawTextPreview);
+      if (result.totalExtracted === 0) {
+        setError(
+          "No numbered (A)-(D) MCQ blocks matched automatically. Inspect the raw PDF text preview below or use JSON bulk import."
+        );
+      } else {
+        notify(`Extracted ${result.totalExtracted} questions from PDF.`);
+      }
+    } catch (err) {
+      setError(extractApiErrorMessage(err, "Failed to parse PDF"));
+    } finally {
+      setPdfParsing(false);
+    }
+  };
+
+  const handleImportParsedPdf = async () => {
+    if (pdfQuestions.length === 0) return;
+    setError("");
+    try {
+      const payload = pdfQuestions.map((q) => ({
+        subjectId: activeSubjectId,
+        category,
+        examName: examName.trim(),
+        examYear: examYear ? Number(examYear) : null,
+        questionMl: q.questionMl,
+        options: q.options,
+        correctOptionIndex: q.correctOptionIndex,
+        explanationMl: q.explanationMl || "",
+        isVerified: true,
+      }));
+      const count = await adminService.bulkImportQuestions(payload);
+      setPdfQuestions([]);
+      setPdfRawPreview("");
+      setShowPdfImporter(false);
+      await loadQuestions();
+      notify(`Imported ${count} PDF questions into Question Bank.`);
+    } catch (err) {
+      setError(extractApiErrorMessage(err));
+    }
+  };
+
   const handleDelete = async (id: string) => {
     try {
       await adminService.deleteQuestion(id);
@@ -148,15 +202,135 @@ export function AdminQuestionsTab() {
         <h3 className="text-base font-bold">
           Question Bank ({questions.length})
         </h3>
-        <button
-          type="button"
-          onClick={() => setShowBulk((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300"
-        >
-          <Upload size={14} />
-          {showBulk ? "Hide Bulk JSON Import" : "Bulk JSON Import (PYQs)"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPdfImporter((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-700 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300"
+          >
+            <FileUp size={14} />
+            {showPdfImporter ? "Hide PDF Importer" : "Import from PSC PDF"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowBulk((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300"
+          >
+            <Upload size={14} />
+            {showBulk ? "Hide Bulk JSON" : "Bulk JSON Import"}
+          </button>
+        </div>
       </div>
+
+      {/* PSC PDF PYQ Importer */}
+      {showPdfImporter && (
+        <div className="space-y-4 rounded-2xl border border-teal-200 bg-teal-50/40 p-5 dark:border-teal-900/50 dark:bg-teal-950/20">
+          <div>
+            <h4 className="text-sm font-bold">
+              Official PSC Bulletin / Question Paper PDF Importer
+            </h4>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+              Select the target Subject, Category, Exam Name & Year below, then
+              upload an official PDF to extract numbered MCQs for preview.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700">
+              {pdfParsing ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <FileUp size={14} />
+              )}
+              {pdfParsing ? "Extracting PDF..." : "Choose PSC PDF File"}
+              <input
+                type="file"
+                accept="application/pdf"
+                onChange={handlePdfUpload}
+                className="hidden"
+              />
+            </label>
+            <span className="text-xs text-slate-500">
+              Max 15 MB • Extracts (A)-(D) options & inline/trailing answer keys
+            </span>
+          </div>
+
+          {pdfQuestions.length > 0 && (
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold">
+                  Preview Extracted Questions ({pdfQuestions.length})
+                </p>
+                <button
+                  type="button"
+                  onClick={handleImportParsedPdf}
+                  className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
+                  Import All {pdfQuestions.length} Questions
+                </button>
+              </div>
+
+              <div className="max-h-72 space-y-2.5 overflow-y-auto">
+                {pdfQuestions.map((pq, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/50"
+                  >
+                    <p className="font-semibold">
+                      {pq.questionNumber}. {pq.questionMl}
+                    </p>
+                    <p className="mt-1 text-slate-500">
+                      Options: {pq.options.map((o) => o.textMl).join(" | ")}
+                    </p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="text-[11px] font-semibold">Answer:</span>
+                      <select
+                        value={pq.correctOptionIndex}
+                        onChange={(e) =>
+                          setPdfQuestions((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? {
+                                    ...item,
+                                    correctOptionIndex: Number(e.target.value),
+                                  }
+                                : item
+                            )
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-900"
+                      >
+                        <option value={0}>A</option>
+                        <option value={1}>B</option>
+                        <option value={2}>C</option>
+                        <option value={3}>D</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPdfQuestions((prev) =>
+                            prev.filter((_, i) => i !== idx)
+                          )
+                        }
+                        className="ml-auto text-rose-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {pdfRawPreview && pdfQuestions.length === 0 && (
+            <pre className="max-h-40 overflow-auto rounded-xl border border-slate-200 bg-white p-3 text-[11px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+              {pdfRawPreview}
+            </pre>
+          )}
+        </div>
+      )}
 
       {showBulk && (
         <form
@@ -184,7 +358,7 @@ export function AdminQuestionsTab() {
         </form>
       )}
 
-      {/* Single Question Form */}
+      {/* Single Question Form (also sets target metadata for PDF/Bulk import) */}
       <form
         onSubmit={handleAddQuestion}
         className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"

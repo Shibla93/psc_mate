@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, Plus, Rss, Trash2 } from "lucide-react";
 import {
   adminService,
   type AdminCurrentAffairRecord,
@@ -9,6 +9,17 @@ import type { CurrentAffairCategory } from "../../services/contentService";
 
 export function AdminCurrentAffairsTab() {
   const [items, setItems] = useState<AdminCurrentAffairRecord[]>([]);
+
+  // RSS auto-draft fetcher state
+  const [rssUrl, setRssUrl] = useState(
+    "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3"
+  );
+  const [rssCategory, setRssCategory] =
+    useState<CurrentAffairCategory>("national");
+  const [rssLimit, setRssLimit] = useState(10);
+  const [fetchingRss, setFetchingRss] = useState(false);
+
+  // Manual entry state
   const [dateKey, setDateKey] = useState(() =>
     new Date().toISOString().slice(0, 10)
   );
@@ -41,6 +52,28 @@ export function AdminCurrentAffairsTab() {
       active = false;
     };
   }, []);
+
+  const handleFetchRss = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setFetchingRss(true);
+    try {
+      const res = await adminService.fetchRssCurrentAffairs({
+        feedUrl: rssUrl.trim() || undefined,
+        category: rssCategory,
+        limit: Number(rssLimit),
+      });
+      await loadList();
+      setNotice(
+        `Fetched ${res.fetchedTotal} items from "${res.sourceName}": ${res.createdDrafts} new drafts added (${res.skippedDuplicates} duplicates skipped). Review and click Publish below.`
+      );
+      window.setTimeout(() => setNotice(""), 4500);
+    } catch (err) {
+      setError(extractApiErrorMessage(err));
+    } finally {
+      setFetchingRss(false);
+    }
+  };
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -104,6 +137,71 @@ export function AdminCurrentAffairsTab() {
           {notice}
         </div>
       )}
+
+      {/* Auto-Fetch RSS Drafts */}
+      <form
+        onSubmit={handleFetchRss}
+        className="space-y-3 rounded-2xl border border-teal-200 bg-teal-50/40 p-5 dark:border-teal-900/50 dark:bg-teal-950/20"
+      >
+        <div className="flex items-center gap-2">
+          <Rss size={16} className="text-teal-600" />
+          <h4 className="text-sm font-bold">
+            Auto-Fetch Official RSS Current Affairs Drafts
+          </h4>
+        </div>
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          Pulls dated updates from a trusted public RSS feed and saves them as
+          Drafts for admin review before publishing.
+        </p>
+
+        <div className="grid gap-3 sm:grid-cols-12">
+          <input
+            type="url"
+            value={rssUrl}
+            onChange={(e) => setRssUrl(e.target.value)}
+            placeholder="Official RSS Feed URL"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 sm:col-span-6"
+          />
+
+          <select
+            value={rssCategory}
+            onChange={(e) =>
+              setRssCategory(e.target.value as CurrentAffairCategory)
+            }
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 sm:col-span-3"
+          >
+            <option value="national">National</option>
+            <option value="kerala">Kerala</option>
+            <option value="international">International</option>
+            <option value="science">Science & Tech</option>
+            <option value="sports">Sports</option>
+            <option value="awards">Awards</option>
+            <option value="schemes">Schemes</option>
+          </select>
+
+          <input
+            type="number"
+            min={1}
+            max={25}
+            value={rssLimit}
+            onChange={(e) => setRssLimit(Number(e.target.value))}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 sm:col-span-1"
+          />
+
+          <button
+            type="submit"
+            disabled={fetchingRss}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-60 sm:col-span-2"
+          >
+            {fetchingRss ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Rss size={14} />
+            )}
+            Fetch Drafts
+          </button>
+        </div>
+      </form>
 
       <form
         onSubmit={handleCreate}

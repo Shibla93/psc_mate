@@ -1,4 +1,10 @@
+import multer from "multer";
 import { Router } from "express";
+import {
+  autoGenerateMockTest,
+  fetchCurrentAffairsFromRss,
+  importQuestionsFromPdf,
+} from "../controllers/automation.controller.js";
 import {
   bulkImportQuestions,
   createChapter,
@@ -42,6 +48,24 @@ import {
   updateStudentStatusSchema,
 } from "../validators/admin.validator.js";
 
+import {
+  autoGenerateTestSchema,
+  fetchRssCaSchema,
+} from "../validators/automation.validator.js";
+import { ApiError } from "../utils/ApiError.js";
+
+const pdfUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter(_req, file, cb) {
+    if (file.mimetype === "application/pdf") {
+      cb(null, true);
+    } else {
+      cb(new ApiError(400, "Only PDF files are supported"), false);
+    }
+  },
+});
+
 const router = Router();
 
 router.use(protect, authorizeRoles("admin"));
@@ -77,16 +101,31 @@ router.post(
   validateBody(bulkQuestionsSchema),
   bulkImportQuestions
 );
+router.post(
+  "/questions/parse-pdf",
+  pdfUpload.single("pdf"),
+  importQuestionsFromPdf
+);
 router.patch("/questions/:id", validateBody(questionSchema.partial()), updateQuestion);
 router.delete("/questions/:id", deleteQuestion);
 
 router.get("/tests", getMockTests);
+router.post(
+  "/tests/auto-generate",
+  validateBody(autoGenerateTestSchema),
+  autoGenerateMockTest
+);
 router.post("/tests", validateBody(mockTestSchema), createMockTest);
 router.patch("/tests/:id", validateBody(mockTestSchema.partial()), updateMockTest);
 router.delete("/tests/:id", deleteMockTest);
 
 // Current Affairs
 router.get("/current-affairs", getCurrentAffairs);
+router.post(
+  "/current-affairs/fetch-rss",
+  validateBody(fetchRssCaSchema),
+  fetchCurrentAffairsFromRss
+);
 router.post(
   "/current-affairs",
   validateBody(currentAffairSchema),

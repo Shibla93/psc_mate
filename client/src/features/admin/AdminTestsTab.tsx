@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Check, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { Check, Eye, EyeOff, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { fetchSyllabus } from "../../redux/slices/syllabusSlice";
 import {
@@ -8,7 +8,7 @@ import {
   type AdminQuestionRecord,
 } from "../../services/adminService";
 import { extractApiErrorMessage } from "../../services/api";
-import type { TestType } from "../../services/testService";
+import type { QuestionCategory, TestType } from "../../services/testService";
 
 export function AdminTestsTab() {
   const dispatch = useAppDispatch();
@@ -17,6 +17,21 @@ export function AdminTestsTab() {
   const [tests, setTests] = useState<AdminMockTestRecord[]>([]);
   const [questions, setQuestions] = useState<AdminQuestionRecord[]>([]);
 
+  // Auto-generate state
+  const [autoTitle, setAutoTitle] = useState("LDC 2027 Full Mock Test");
+  const [autoType, setAutoType] = useState<"full_mock" | "subject">(
+    "full_mock"
+  );
+  const [autoSubjectId, setAutoSubjectId] = useState("");
+  const [autoCount, setAutoCount] = useState(100);
+  const [autoDuration, setAutoDuration] = useState(75);
+  const [autoNegative, setAutoNegative] = useState(0.33);
+  const [autoCategory, setAutoCategory] = useState<"all" | QuestionCategory>(
+    "all"
+  );
+  const [autoGenerating, setAutoGenerating] = useState(false);
+
+  // Manual test state
   const [titleMl, setTitleMl] = useState("");
   const [testType, setTestType] = useState<TestType>("subject");
   const [subjectId, setSubjectId] = useState("");
@@ -63,6 +78,33 @@ export function AdminTestsTab() {
     setSelectedQuestionIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
+  };
+
+  const handleAutoGenerate = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setAutoGenerating(true);
+    try {
+      const res = await adminService.autoGenerateMockTest({
+        titleMl: autoTitle,
+        testType: autoType,
+        subjectId: autoType === "subject" ? autoSubjectId || subjects[0]?._id : null,
+        questionCount: Number(autoCount),
+        durationMinutes: Number(autoDuration),
+        negativeMark: Number(autoNegative),
+        category: autoCategory,
+        isPublished: true,
+      });
+      await loadData();
+      setNotice(
+        `Auto-generated mock test with ${res.selectedQuestionCount} verified questions & ${autoDuration}-min timer.`
+      );
+      window.setTimeout(() => setNotice(""), 3500);
+    } catch (err) {
+      setError(extractApiErrorMessage(err));
+    } finally {
+      setAutoGenerating(false);
+    }
   };
 
   const handleCreateTest = async (e: FormEvent) => {
@@ -126,12 +168,125 @@ export function AdminTestsTab() {
         </div>
       )}
 
-      {/* Create Mock Test */}
+      {/* 1-Click Auto-Generate Mock Test */}
+      <form
+        onSubmit={handleAutoGenerate}
+        className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-xs dark:border-indigo-900/50 dark:bg-indigo-950/20"
+      >
+        <div className="flex items-center gap-2">
+          <Sparkles size={17} className="text-indigo-600" />
+          <h4 className="text-sm font-bold">
+            1-Click Auto-Generate Mock Test (with Countdown Timer)
+          </h4>
+        </div>
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          Automatically samples verified questions from the Question Bank
+          following Kerala PSC LDC subject weightage (50 GK / 20 CA / 10 Maths /
+          10 English / 10 Malayalam).
+        </p>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <input
+            type="text"
+            required
+            value={autoTitle}
+            onChange={(e) => setAutoTitle(e.target.value)}
+            placeholder="Mock Test Title"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 sm:col-span-2"
+          />
+
+          <select
+            value={autoType}
+            onChange={(e) =>
+              setAutoType(e.target.value as "full_mock" | "subject")
+            }
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+          >
+            <option value="full_mock">Full LDC Blueprint</option>
+            <option value="subject">Subject-wise Auto</option>
+          </select>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-4">
+          {autoType === "subject" && (
+            <select
+              value={autoSubjectId || subjects[0]?._id || ""}
+              onChange={(e) => setAutoSubjectId(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+            >
+              {subjects.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.titleMl}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <select
+            value={autoCategory}
+            onChange={(e) =>
+              setAutoCategory(e.target.value as "all" | QuestionCategory)
+            }
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+          >
+            <option value="all">All Verified Questions</option>
+            <option value="official_pyq">Official PYQs Only</option>
+            <option value="verified_practice">Verified Practice</option>
+            <option value="model">Model Questions</option>
+          </select>
+
+          <input
+            type="number"
+            min={5}
+            max={100}
+            value={autoCount}
+            onChange={(e) => setAutoCount(Number(e.target.value))}
+            placeholder="Questions (e.g. 100)"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+          />
+
+          <input
+            type="number"
+            min={5}
+            max={180}
+            value={autoDuration}
+            onChange={(e) => setAutoDuration(Number(e.target.value))}
+            placeholder="Timer mins (e.g. 75)"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+          />
+
+          <input
+            type="number"
+            min={0}
+            max={2}
+            step={0.01}
+            value={autoNegative}
+            onChange={(e) => setAutoNegative(Number(e.target.value))}
+            placeholder="Negative (0.33)"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={autoGenerating}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+        >
+          {autoGenerating ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : (
+            <Sparkles size={14} />
+          )}
+          {autoGenerating ? "Generating..." : "Auto-Generate & Publish Test"}
+        </button>
+      </form>
+
+      {/* Create Mock Test Manually */}
       <form
         onSubmit={handleCreateTest}
         className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
       >
-        <h4 className="text-sm font-bold">Create Mock Test</h4>
+        <h4 className="text-sm font-bold">Create Mock Test (Manual Selection)</h4>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <input
