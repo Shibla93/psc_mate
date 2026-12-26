@@ -78,6 +78,7 @@ export const contentService = {
     category?: string;
     dateKey?: string;
     search?: string;
+    limit?: number;
   }) {
     const query = new URLSearchParams();
     if (params.category && params.category !== "all") {
@@ -85,6 +86,7 @@ export const contentService = {
     }
     if (params.dateKey) query.set("dateKey", params.dateKey);
     if (params.search?.trim()) query.set("search", params.search.trim());
+    if (params.limit) query.set("limit", String(params.limit));
     const qs = query.toString();
     const res = await api.get<{
       success: boolean;
