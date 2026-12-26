@@ -12,11 +12,24 @@ const LETTER_TO_INDEX = { A: 0, B: 1, C: 2, D: 3 };
 
 const DEFAULT_RSS_FEEDS = [
   {
-    name: "PIB India Press Releases",
-    url: "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
+    name: "The Hindu - Kerala",
+    url: "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
+    category: "kerala",
+  },
+  {
+    name: "The Hindu - National",
+    url: "https://www.thehindu.com/news/national/feeder/default.rss",
     category: "national",
   },
+  {
+    name: "24 News - Malayalam",
+    url: "https://www.twentyfournews.com/feed",
+    category: "kerala",
+  },
 ];
+
+const sanitizeXmlEntities = (xml) =>
+  xml.replace(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/g, "&amp;");
 
 const stripHtml = (html = "") =>
   html
@@ -247,7 +260,15 @@ export const fetchRssCurrentAffairsDrafts = async ({
   const targetUrl = feedUrl || DEFAULT_RSS_FEEDS[0].url;
   let feed;
   try {
-    feed = await parser.parseURL(targetUrl);
+    const response = await fetch(targetUrl, {
+      headers: { "User-Agent": "PSCMate-RSS-Reader/1.0" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) {
+      throw new Error(`Status code ${response.status}`);
+    }
+    const rawXml = await response.text();
+    feed = await parser.parseString(sanitizeXmlEntities(rawXml));
   } catch (err) {
     throw new ApiError(
       502,

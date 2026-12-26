@@ -7,15 +7,36 @@ import {
 import { extractApiErrorMessage } from "../../services/api";
 import type { CurrentAffairCategory } from "../../services/contentService";
 
+const RSS_PRESETS: Array<{
+  label: string;
+  url: string;
+  category: CurrentAffairCategory;
+}> = [
+  {
+    label: "The Hindu — Kerala (English)",
+    url: "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
+    category: "kerala",
+  },
+  {
+    label: "The Hindu — National (English)",
+    url: "https://www.thehindu.com/news/national/feeder/default.rss",
+    category: "national",
+  },
+  {
+    label: "24 News — Malayalam",
+    url: "https://www.twentyfournews.com/feed",
+    category: "kerala",
+  },
+];
+
 export function AdminCurrentAffairsTab() {
   const [items, setItems] = useState<AdminCurrentAffairRecord[]>([]);
 
   // RSS auto-draft fetcher state
-  const [rssUrl, setRssUrl] = useState(
-    "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3"
+  const [rssUrl, setRssUrl] = useState(RSS_PRESETS[0].url);
+  const [rssCategory, setRssCategory] = useState<CurrentAffairCategory>(
+    RSS_PRESETS[0].category
   );
-  const [rssCategory, setRssCategory] =
-    useState<CurrentAffairCategory>("national");
   const [rssLimit, setRssLimit] = useState(10);
   const [fetchingRss, setFetchingRss] = useState(false);
 
@@ -153,6 +174,26 @@ export function AdminCurrentAffairsTab() {
           Pulls dated updates from a trusted public RSS feed and saves them as
           Drafts for admin review before publishing.
         </p>
+
+        <div className="flex flex-wrap gap-2">
+          {RSS_PRESETS.map((preset) => (
+            <button
+              key={preset.url}
+              type="button"
+              onClick={() => {
+                setRssUrl(preset.url);
+                setRssCategory(preset.category);
+              }}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                rssUrl === preset.url
+                  ? "border-teal-600 bg-teal-600 text-white"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-12">
           <input
