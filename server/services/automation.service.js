@@ -41,11 +41,113 @@ const stripHtml = (html = "") =>
     .trim();
 
 /**
- * Extract numbered MCQs + optional inline/trailing answer key from PSC PDF text.
+ * Detect whether a Malayalam PDF uses Unicode or legacy non-Unicode ASCII/custom fonts.
+ */
+export const detectPdfEncoding = (buffer, rawText = "") => {
+  const rawLatin = buffer ? buffer.toString("latin1") : "";
+  const hasShreeMal = /SHREE[-_]?MAL/i.test(rawLatin);
+  const hasMlTt = /ML[-_]?TT|FML[-_]?TT/i.test(rawLatin);
+  const hasCustomCairo = /CairoFont/i.test(rawLatin);
+  const unicodeMalayalamChars = (rawText.match(/[\u0D00-\u0D7F]/g) || []).length;
+  const extendedLatinChars = (rawText.match(/[\u00C0-\u024F\u00A1-\u00BF]/g) || []).length;
+
+  if (unicodeMalayalamChars >= 20) {
+    return {
+      detectedEncoding: "unicode",
+      encodingWarning: "",
+    };
+  }
+
+  if (hasShreeMal) {
+    return {
+      detectedEncoding: "legacy_shree_mal",
+      encodingWarning:
+        "This PDF uses legacy non-Unicode Shree-Lipi Malayalam fonts (SHREE-MAL). Text cannot be imported directly as readable Malayalam. Please upload a Unicode Malayalam PDF (such as Kerala PSC Online /OL Provisional or Final Answer Key PDFs) or use JSON import after conversion.",
+    };
+  }
+
+  if (hasMlTt) {
+    return {
+      detectedEncoding: "legacy_ml_tt",
+      encodingWarning:
+        "This PDF uses legacy non-Unicode ML-TT Malayalam fonts. Please upload a Unicode Malayalam PDF (such as Kerala PSC Online /OL Answer Key PDFs) or convert the text to Unicode first.",
+    };
+  }
+
+  if (hasCustomCairo || (unicodeMalayalamChars < 10 && extendedLatinChars > 40)) {
+    return {
+      detectedEncoding: "custom_non_unicode",
+      encodingWarning:
+        "This PDF uses a custom non-Unicode font encoding (garbled characters instead of Malayalam Unicode). Do NOT import these questions directly. Use a Unicode Malayalam PDF (like /OL Provisional or Final Answer Key PDFs) or convert/OCR the text first.",
+    };
+  }
+
+  return {
+    detectedEncoding: "unicode",
+    encodingWarning: "",
+  };
+};
+
+/**
+ * Extract numbered MCQs from either:
+ * 1) Kerala PSC Online (/OL) Provisional/Final Answer Key format:
+ *    Question1:- ... A:- ... B:- ... C:- ... D:- ... Correct Answer:- Option-B
+ * 2) Standard OMR Question Paper format:
+ *    1. ... (A)... (B)... (C)... (D)... + optional inline/trailing answer key
  */
 export const parseQuestionsFromPdfText = (rawText) => {
   const normalized = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const parsedQuestions = [];
 
+  // Format 1: Kerala PSC Online (/OL) Answer Key format
+  if (/Question\s*\d+\s*:-/i.test(normalized)) {
+    const olRegex =
+      /Question\s*(\d{1,3})\s*:-\s*([\s\S]*?)(?=(?:\n\s*Question\s*\d{1,3}\s*:-)|$)/gi;
+    let olMatch;
+    while ((olMatch = olRegex.exec(normalized)) !== null) {
+      const qNumber = Number(olMatch[1]);
+      const block = olMatch[2].trim();
+      const optMatch = block.match(
+        /([\s\S]*?)\n\s*A:-\s*([\s\S]*?)\n\s*B:-\s*([\s\S]*?)\n\s*C:-\s*([\s\S]*?)\n\s*D:-\s*([\s\S]*)$/i
+      );
+      if (!optMatch) continue;
+
+      const questionText = optMatch[1].replace(/\s+/g, " ").trim();
+      const optA = optMatch[2].replace(/\s+/g, " ").trim();
+      const optB = optMatch[3].replace(/\s+/g, " ").trim();
+      const optC = optMatch[4].replace(/\s+/g, " ").trim();
+      let optDChunk = optMatch[5].trim();
+
+      let correctOptionIndex = 0;
+      const ansMatch = optDChunk.match(
+        /Correct\s*Answer\s*:-\s*Option[\s\-]*([A-Da-d])/i
+      );
+      if (ansMatch) {
+        correctOptionIndex = LETTER_TO_INDEX[ansMatch[1].toUpperCase()] ?? 0;
+        optDChunk = optDChunk.slice(0, ansMatch.index).trim();
+      }
+      const optD = optDChunk.replace(/\s+/g, " ").trim();
+      if (!questionText || !optA || !optB || !optC || !optD) continue;
+
+      parsedQuestions.push({
+        questionNumber: qNumber,
+        questionMl: questionText,
+        options: [
+          { textMl: optA },
+          { textMl: optB },
+          { textMl: optC },
+          { textMl: optD },
+        ],
+        correctOptionIndex,
+        explanationMl: "",
+      });
+    }
+    if (parsedQuestions.length > 0) {
+      return parsedQuestions;
+    }
+  }
+
+  // Format 2: Standard numbered OMR Question Paper format
   // Extract trailing answer key pairs like "1. B", "2) A", "3 - C"
   const answerKeyMap = new Map();
   const keySectionMatch = normalized.match(
@@ -67,7 +169,6 @@ export const parseQuestionsFromPdfText = (rawText) => {
   const blockRegex =
     /(?:^|\n)\s*(?:Q\.?\s*)?(\d{1,3})\s*[.)]\s+([\s\S]*?)(?=(?:\n\s*(?:Q\.?\s*)?\d{1,3}\s*[.)]\s+)|$)/g;
 
-  const parsedQuestions = [];
   let match;
 
   while ((match = blockRegex.exec(normalized)) !== null) {
@@ -134,10 +235,16 @@ export const extractQuestionsFromPdfBuffer = async (buffer) => {
     const textResult = await parser.getText();
     const rawText = textResult.text || "";
     const parsedQuestions = parseQuestionsFromPdfText(rawText);
+    const { detectedEncoding, encodingWarning } = detectPdfEncoding(
+      buffer,
+      rawText
+    );
 
     return {
       totalPages: textResult.total || 0,
       totalExtracted: parsedQuestions.length,
+      detectedEncoding,
+      encodingWarning,
       rawTextPreview: rawText.slice(0, 1500),
       parsedQuestions,
     };

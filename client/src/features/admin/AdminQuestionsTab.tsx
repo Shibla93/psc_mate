@@ -33,6 +33,7 @@ export function AdminQuestionsTab() {
   const [pdfParsing, setPdfParsing] = useState(false);
   const [pdfQuestions, setPdfQuestions] = useState<ParsedPdfQuestion[]>([]);
   const [pdfRawPreview, setPdfRawPreview] = useState("");
+  const [pdfEncodingWarning, setPdfEncodingWarning] = useState("");
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -136,7 +137,10 @@ export function AdminQuestionsTab() {
       const result = await adminService.parseQuestionsPdf(file);
       setPdfQuestions(result.parsedQuestions);
       setPdfRawPreview(result.rawTextPreview);
-      if (result.totalExtracted === 0) {
+      setPdfEncodingWarning(result.encodingWarning || "");
+      if (result.encodingWarning) {
+        setError(result.encodingWarning);
+      } else if (result.totalExtracted === 0) {
         setError(
           "No numbered (A)-(D) MCQ blocks matched automatically. Inspect the raw PDF text preview below or use JSON bulk import."
         );
@@ -255,6 +259,12 @@ export function AdminQuestionsTab() {
               Max 15 MB • Extracts (A)-(D) options & inline/trailing answer keys
             </span>
           </div>
+
+          {pdfEncodingWarning && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
+              {pdfEncodingWarning}
+            </div>
+          )}
 
           {pdfQuestions.length > 0 && (
             <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">

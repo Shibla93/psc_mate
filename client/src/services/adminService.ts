@@ -92,6 +92,8 @@ export interface ParsedPdfQuestion {
 export interface PdfParseResult {
   totalPages: number;
   totalExtracted: number;
+  detectedEncoding?: string;
+  encodingWarning?: string;
   rawTextPreview: string;
   parsedQuestions: ParsedPdfQuestion[];
 }
