@@ -258,7 +258,7 @@ async function run() {
     const doc = await Question.create({
       subjectId: SUBJECT_ID,
       topicId: TOPIC_ID,
-      category: "pyq",
+      category: "official_pyq",
       examName: q.examName,
       examYear: q.examYear,
       questionMl: q.questionMl,
