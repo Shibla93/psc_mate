@@ -47,9 +47,9 @@ const stripHtml = (html = "") =>
 export const isExamRelevantCurrentAffair = (title = "", summary = "") => {
   const text = `${title} ${summary}`.toLowerCase();
 
-  // Hard reject scary / crime / accident / entertainment-gossip / partisan gossip items
+  // Hard reject scary / crime / suicide / scandal / tabloid / accident / entertainment-gossip / partisan gossip items
   const blockedPatterns =
-    /കൊലപാതകം|കൊല്ലപ്പെട്ട|കൊലക്കേസ്|കൊല|അറുത്തെടുത്ത|തല കണ്ടെത്തി|വെടിവെപ്പ്|വെടിയുതിർ|പീഡന|പീഡിപ്പിച്ച|ബലാത്സംഗ|ആത്മഹത്യ|അറസ്റ്റ്|അറസ്റ്റിലാ|കേസുകൾ രജിസ്റ്റർ|മർദിച്ച|മർദ്ദന|അക്രമം|ഗുണ്ടാ|കഞ്ചാവ്|ലഹരി|മയക്കുമരുന്ന്|മോഷണം|കവർച്ച|തട്ടിക്കൊണ്ടു|വ്യാജമദ്യ|അപകടം|വാഹനാപകട|മരണം|മരിച്ചു|ഹർത്താൽ|ബന്ദ്|ഡിപ്രഷൻ|വിവാഹം കഴിഞ്ഞ്|റിലീസ് തീയതി|സിനിമ റിലീസ്|ട്രെയിലർ|ടീസർ|ബിഗ് ബോസ്|ഗോഡ് ഫാദർ|അക്ഷന്തവ്യമായ|സൂപ്പര്‍ പ്രതിപക്ഷ|പൊടിക്കൊന്ന് അടങ്ങണം|ഇരപിടിയന്മാരായി|വൈറൽ താര|ഫ്ലാറ്റിൽനിന്നു ചാടി|murder|killed|shooting|rape|sexual assault|suicide|arrested|robbery|drug|gang|accident|fatal|hartal|gossip|box office|trailer|celebrity|biggboss/i;
+    /കൊലപാതകം|കൊല്ലപ്പെട്ട|കൊലക്കേസ്|കൊല|അറുത്തെടുത്ത|തല കണ്ടെത്തി|വെടിവെപ്പ്|വെടിയുതിർ|പീഡന|പീഡിപ്പിച്ച|ബലാത്സംഗ|ആത്മഹത്യ|ജീവനൊടുക്കി|ജീവനൊടുക്ക|തൂങ്ങിമരിച്ച|തൂങ്ങി|മുങ്ങിമരിച്ച|മൃതദേഹം|ജഡം|പാമ്പുകടിയേറ്റ്|നടുക്കുന്ന|അവിഹിത|അവിഹിത ബന്ധം|കാമുക|കാമുകി|ഭാര്യ|ഭർത്താവ്|അറസ്റ്റ്|അറസ്റ്റിലാ|കേസുകൾ രജിസ്റ്റർ|പോലീസ് കേസ്|പൊലീസ് കേസ്|കുറ്റപത്രം|എഫ്ഐആർ|\bfir\b|ജാമ്യം|പോസ്റ്റ്മോർട്ടം|മർദിച്ച|മർദ്ദന|അക്രമം|ഗുണ്ടാ|കഞ്ചാവ്|ലഹരി|മയക്കുമരുന്ന്|മോഷണം|കവർച്ച|തട്ടിക്കൊണ്ടു|വ്യാജമദ്യ|അപകടം|വാഹനാപകട|മരണം|മരിച്ചു|ഹർത്താൽ|ബന്ദ്|ഡിപ്രഷൻ|വിവാഹം കഴിഞ്ഞ്|വിവാദം|ചികിത്സാ പിഴവ്|റിലീസ് തീയതി|സിനിമ റിലീസ്|ട്രെയിലർ|ടീസർ|ബിഗ് ബോസ്|ഗോഡ് ഫാദർ|അക്ഷന്തവ്യമായ|സൂപ്പര്‍ പ്രതിപക്ഷ|പൊടിക്കൊന്ന് അടങ്ങണം|ഇരപിടിയന്മാരായി|വൈറൽ താര|ഫ്ലാറ്റിൽനിന്നു ചാടി|murder|killed|shooting|rape|sexual assault|suicide|affair|scandal|shocking|dead body|hanged|drowned|arrested|bail|chargesheet|robbery|drug|gang|accident|fatal|hartal|gossip|box office|trailer|celebrity|biggboss/i;
 
   if (blockedPatterns.test(text)) {
     return false;
