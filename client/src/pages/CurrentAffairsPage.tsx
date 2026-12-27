@@ -8,9 +8,11 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Crown,
   Globe2,
   LayoutGrid,
   List,
+  Lock,
   Newspaper,
   RotateCcw,
   Search,
@@ -22,6 +24,8 @@ import {
   MapPin,
   Zap,
 } from "lucide-react";
+import { UpgradePassModal } from "../components/UpgradePassModal";
+import { useAppSelector } from "../redux/hooks";
 import { extractApiErrorMessage } from "../services/api";
 import {
   contentService,
@@ -184,14 +188,22 @@ export function CurrentAffairsPage() {
   >({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isCaPreview, setIsCaPreview] = useState(false);
+  const [caTotalAvailable, setCaTotalAvailable] = useState(0);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const { subscription, user } = useAppSelector((state) => state.auth);
+  const isPremiumAccess =
+    user?.role === "admin" || Boolean(subscription?.isPremium);
 
   useEffect(() => {
     let active = true;
     contentService
       .getCurrentAffairs({ category: "all", dateKey, search, limit: 200 })
-      .then((list) => {
+      .then((res) => {
         if (!active) return;
-        setItems(list);
+        setItems(res.items);
+        setIsCaPreview(Boolean(res.isPreview));
+        setCaTotalAvailable(res.totalAvailableCount || res.items.length);
         setError("");
       })
       .catch((err) => {
@@ -203,7 +215,7 @@ export function CurrentAffairsPage() {
     return () => {
       active = false;
     };
-  }, [dateKey, search]);
+  }, [dateKey, search, isPremiumAccess]);
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
@@ -990,6 +1002,41 @@ export function CurrentAffairsPage() {
           })}
         </div>
       )}
+
+      {isCaPreview && !isPremiumAccess && !loading && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-indigo-50 p-5 shadow-xs dark:border-amber-900/50 dark:from-amber-950/30 dark:via-slate-900 dark:to-indigo-950/30">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-950 shadow-xs">
+              <Lock size={20} />
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                Free Preview: Showing {items.length} of {caTotalAvailable}{" "}
+                Current Affairs entries
+              </p>
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                Unlock the full 2023–2026 Awards, FIFA, Oscars, Nobel, Schemes,
+                Daily Updates &amp; 64+ Quizzes with the{" "}
+                <strong>₹99 Launch Offer</strong>!
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setUpgradeOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700"
+          >
+            <Crown size={14} /> Unlock Full CA Bank (₹99)
+          </button>
+        </div>
+      )}
+
+      <UpgradePassModal
+        open={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+        contextMessage="Unlock all 2023–2026 exam-level Current Affairs, daily updates, schemes, and 64+ interactive MCQs."
+      />
     </div>
   );
 }

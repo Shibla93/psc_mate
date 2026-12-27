@@ -90,9 +90,14 @@ export const contentService = {
     const qs = query.toString();
     const res = await api.get<{
       success: boolean;
-      data: { items: CurrentAffairItem[] };
+      data: {
+        items: CurrentAffairItem[];
+        isPreview?: boolean;
+        totalAvailableCount?: number;
+        previewLimit?: number;
+      };
     }>(`/current-affairs${qs ? `?${qs}` : ""}`);
-    return res.data.data.items;
+    return res.data.data;
   },
 
   async checkCaQuiz(

@@ -5,6 +5,7 @@ import { env, validateEnv } from "./config/env.js";
 import { startCurrentAffairsCron } from "./jobs/currentAffairsCron.js";
 import { startDailyMockTestCron } from "./jobs/dailyMockTestCron.js";
 import { startTelegramSyncCron } from "./jobs/telegramCron.js";
+import { cleanupBlockedCurrentAffairs } from "./services/automation.service.js";
 
 let server;
 
@@ -12,6 +13,7 @@ const startServer = async () => {
   try {
     validateEnv();
     await connectDB();
+    await cleanupBlockedCurrentAffairs();
     startCurrentAffairsCron();
     startDailyMockTestCron();
     startTelegramSyncCron();

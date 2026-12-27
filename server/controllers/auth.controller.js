@@ -5,6 +5,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { sendPasswordResetEmail } from "../utils/emailUtils.js";
+import { getUserSubscriptionSummary } from "../utils/subscriptionUtils.js";
 import {
   createPasswordResetToken,
   hashToken,
@@ -55,6 +56,7 @@ export const register = asyncHandler(async (req, res) => {
     new ApiResponse(201, "Registration successful", {
       user: user.toJSON(),
       token,
+      subscription: { plan: "free", status: "active", isPremium: false },
     })
   );
 });
@@ -76,11 +78,13 @@ export const login = asyncHandler(async (req, res) => {
 
   const token = signAccessToken(user);
   sendAuthCookie(res, token);
+  const subscription = await getUserSubscriptionSummary(user);
 
   res.status(200).json(
     new ApiResponse(200, "Login successful", {
       user: user.toJSON(),
       token,
+      subscription,
     })
   );
 });
@@ -92,15 +96,12 @@ export const logout = asyncHandler(async (_req, res) => {
 });
 
 export const getMe = asyncHandler(async (req, res) => {
-  const subscription = await Subscription.findOne({
-    userId: req.user._id,
-    status: "active",
-  }).sort({ createdAt: -1 });
+  const subscription = await getUserSubscriptionSummary(req.user);
 
   res.status(200).json(
     new ApiResponse(200, "Profile loaded", {
       user: req.user.toJSON(),
-      subscription: subscription || { plan: "free", status: "active" },
+      subscription,
     })
   );
 });

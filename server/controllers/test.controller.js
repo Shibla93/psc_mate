@@ -12,6 +12,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 
 export const getTests = asyncHandler(async (req, res) => {
   const tests = await listPublishedTests({
+    user: req.user,
     userId: req.user._id,
     testType: req.query.testType,
     subjectId: req.query.subjectId,
@@ -27,6 +28,7 @@ export const startTest = asyncHandler(async (req, res) => {
 
 export const submitTest = asyncHandler(async (req, res) => {
   const result = await submitMockTestAttempt({
+    user: req.user,
     userId: req.user._id,
     testId: req.params.id,
     answers: req.body.answers,
@@ -51,7 +53,8 @@ export const getAttemptDetail = asyncHandler(async (req, res) => {
 });
 
 export const getPracticeQuestions = asyncHandler(async (req, res) => {
-  const questions = await listPracticeQuestions({
+  const data = await listPracticeQuestions({
+    user: req.user,
     subjectId: req.query.subjectId,
     chapterId: req.query.chapterId,
     category: req.query.category,
@@ -59,7 +62,7 @@ export const getPracticeQuestions = asyncHandler(async (req, res) => {
   });
   res
     .status(200)
-    .json(new ApiResponse(200, "Practice questions loaded", { questions }));
+    .json(new ApiResponse(200, "Practice questions loaded", data));
 });
 
 export const checkPracticeAnswer = asyncHandler(async (req, res) => {

@@ -26,7 +26,7 @@ export function AdminStudentsTab() {
     null
   );
   const [plan, setPlan] = useState<SubscriptionPlan>("exam_pass");
-  const [amountInr, setAmountInr] = useState(299);
+  const [amountInr, setAmountInr] = useState(99);
   const [paymentRef, setPaymentRef] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
 
@@ -74,7 +74,7 @@ export function AdminStudentsTab() {
     setManagingStudentId(student._id);
     setPlan(currentPlan === "free" ? "exam_pass" : currentPlan);
     setAmountInr(
-      student.subscription?.amountInr || 299
+      student.subscription?.amountInr || 99
     );
     setPaymentRef(student.subscription?.paymentReference || "");
   };
@@ -233,7 +233,7 @@ export function AdminStudentsTab() {
                         onChange={(e) => {
                           const next = e.target.value as SubscriptionPlan;
                           setPlan(next);
-                          setAmountInr(next === "free" ? 0 : 299);
+                          setAmountInr(next === "free" ? 0 : 99);
                         }}
                         className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
                       >

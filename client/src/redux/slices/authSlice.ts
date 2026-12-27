@@ -126,7 +126,11 @@ const authSlice = createSlice({
         state.isSubmitting = false;
         state.isAuthenticated = true;
         state.user = action.payload.user;
-        state.subscription = { plan: "free", status: "active" };
+        state.subscription = action.payload.subscription || {
+          plan: "free",
+          status: "active",
+          isPremium: false,
+        };
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.isSubmitting = false;
@@ -140,6 +144,11 @@ const authSlice = createSlice({
         state.isSubmitting = false;
         state.isAuthenticated = true;
         state.user = action.payload.user;
+        state.subscription = action.payload.subscription || {
+          plan: "free",
+          status: "active",
+          isPremium: action.payload.user.role === "admin",
+        };
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.isSubmitting = false;

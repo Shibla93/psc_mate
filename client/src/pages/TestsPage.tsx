@@ -5,12 +5,16 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Crown,
   FileQuestion,
   Loader2,
+  Lock,
   Play,
   Trophy,
   XCircle,
 } from "lucide-react";
+import { UpgradePassModal } from "../components/UpgradePassModal";
+import { useAppSelector } from "../redux/hooks";
 import { api, extractApiErrorMessage } from "../services/api";
 import {
   testService,
@@ -92,6 +96,13 @@ export function TestsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [practiceLimited, setPracticeLimited] = useState(false);
+  const [practiceTotalCount, setPracticeTotalCount] = useState(0);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeMsg, setUpgradeMsg] = useState<string | undefined>(undefined);
+  const { subscription, user } = useAppSelector((state) => state.auth);
+  const isPremiumAccess =
+    user?.role === "admin" || Boolean(subscription?.isPremium);
 
   useEffect(() => {
     let active = true;
@@ -129,7 +140,7 @@ export function TestsPage() {
     return () => {
       active = false;
     };
-  }, [testTypeFilter]);
+  }, [testTypeFilter, isPremiumAccess]);
 
   useEffect(() => {
     if (activeTab !== "practice") return;
@@ -139,8 +150,11 @@ export function TestsPage() {
         subjectId: practiceSubjectId || undefined,
         category: practiceCategory === "all" ? undefined : practiceCategory,
       })
-      .then((qs) => {
-        if (active) setPracticeQuestions(qs);
+      .then((res) => {
+        if (!active) return;
+        setPracticeQuestions(res.questions);
+        setPracticeLimited(Boolean(res.isLimitedPreview));
+        setPracticeTotalCount(res.totalAvailableCount || res.questions.length);
       })
       .catch((err) => {
         if (active) setError(extractApiErrorMessage(err));
@@ -148,7 +162,7 @@ export function TestsPage() {
     return () => {
       active = false;
     };
-  }, [activeTab, practiceCategory, practiceSubjectId]);
+  }, [activeTab, practiceCategory, practiceSubjectId, isPremiumAccess]);
 
   const handleSubmitExam = useCallback(async () => {
     if (!activeTest || submitting) return;
@@ -172,7 +186,14 @@ export function TestsPage() {
       const updatedAttempts = await testService.getAttempts();
       setAttempts(updatedAttempts);
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const status = (err as { response?: { status?: number } })?.response
+        ?.status;
+      if (status === 403) {
+        setUpgradeMsg(extractApiErrorMessage(err));
+        setUpgradeOpen(true);
+      } else {
+        setError(extractApiErrorMessage(err));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -210,7 +231,14 @@ export function TestsPage() {
       setExamAnswers({});
       setSecondsLeft(testData.durationMinutes * 60);
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const status = (err as { response?: { status?: number } })?.response
+        ?.status;
+      if (status === 403) {
+        setUpgradeMsg(extractApiErrorMessage(err));
+        setUpgradeOpen(true);
+      } else {
+        setError(extractApiErrorMessage(err));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -549,6 +577,41 @@ export function TestsPage() {
       {/* Tab 1: Mock Exams */}
       {activeTab === "mock_tests" && (
         <>
+          {!isPremiumAccess && tests.some((t) => t.isLocked) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-indigo-50 p-4 dark:border-amber-900/50 dark:from-amber-950/30 dark:via-slate-900 dark:to-indigo-950/30">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-950 shadow-xs">
+                  <Crown size={20} />
+                </span>
+                <div>
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    Free Preview: Try 3 Sample Tests Free
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Unlock all <strong>{tests.length} Mock Tests</strong> &amp;{" "}
+                    <strong>1,250+ Official PYQs</strong> with the{" "}
+                    <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                      ₹99 Launch Offer
+                    </span>{" "}
+                    (one-time, valid till LDC 2027).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUpgradeMsg(
+                    "Unlock every official PYQ paper, topic test, and full Current Affairs bank."
+                  );
+                  setUpgradeOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
+              >
+                <Crown size={14} /> Unlock for ₹99
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-2">
               {(
@@ -617,10 +680,16 @@ export function TestsPage() {
               );
             }
 
-            const renderTestCard = (test: MockTestSummary) => (
+            const renderTestCard = (test: MockTestSummary) => {
+              const locked = Boolean(test.isLocked && !isPremiumAccess);
+              return (
               <div
                 key={test._id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-indigo-200 dark:border-slate-800 dark:bg-slate-900"
+                className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition dark:bg-slate-900 ${
+                  locked
+                    ? "border-slate-200/80 opacity-95 hover:border-amber-300 dark:border-slate-800"
+                    : "border-slate-200/80 hover:border-indigo-200 dark:border-slate-800"
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -636,11 +705,15 @@ export function TestsPage() {
                           ? "Full Paper"
                           : test.testType.replace("_", " ")}
                       </span>
-                      {test.isPremium && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                          PRO
+                      {locked ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          <Lock size={10} /> ₹99 Pass
                         </span>
-                      )}
+                      ) : test.isFreePreview && !isPremiumAccess ? (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          Free Sample
+                        </span>
+                      ) : null}
                     </div>
                     <span className="text-xs text-slate-400">
                       {test.durationMinutes} min • -{test.negativeMark} neg
@@ -660,21 +733,40 @@ export function TestsPage() {
                   <span className="text-xs text-slate-500">
                     {test.lastAttempt
                       ? `Last: ${test.lastAttempt.score}/${test.lastAttempt.maxScore} (${test.lastAttempt.accuracyPercent}%)`
-                      : "Not attempted"}
+                      : locked
+                        ? "LDC 2027 Pass"
+                        : "Not attempted"}
                   </span>
 
-                  <button
-                    type="button"
-                    disabled={submitting || test.questionCount === 0}
-                    onClick={() => handleStartTest(test._id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                  >
-                    <Play size={13} />
-                    Start Test
-                  </button>
+                  {locked ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUpgradeMsg(
+                          `Unlock "${test.titleMl}" and all other official mock tests with the ₹99 Launch Offer.`
+                        );
+                        setUpgradeOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300"
+                    >
+                      <Lock size={12} />
+                      Unlock
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={submitting || test.questionCount === 0}
+                      onClick={() => handleStartTest(test._id)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      <Play size={13} />
+                      Start Test
+                    </button>
+                  )}
                 </div>
               </div>
-            );
+              );
+            };
 
             if (testTypeFilter !== "all") {
               return (
@@ -881,6 +973,33 @@ export function TestsPage() {
                   </div>
                 );
               })}
+
+              {practiceLimited && !isPremiumAccess && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-indigo-50 p-5 dark:border-amber-900/50 dark:from-amber-950/30 dark:to-indigo-950/30">
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                      Showing {practiceQuestions.length} of {practiceTotalCount}{" "}
+                      verified questions (Free Preview)
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                      Unlock all 1,250+ Official PYQs &amp; practice bank with
+                      the ₹99 Launch Offer.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUpgradeMsg(
+                        "Unlock the complete 1,250+ official PYQ practice question bank."
+                      );
+                      setUpgradeOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700"
+                  >
+                    <Crown size={14} /> Unlock All (₹99)
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -926,6 +1045,12 @@ export function TestsPage() {
           )}
         </div>
       )}
+
+      <UpgradePassModal
+        open={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+        contextMessage={upgradeMsg}
+      />
     </div>
   );
 }

@@ -26,6 +26,8 @@ export interface MockTestSummary {
   marksPerQuestion: number;
   negativeMark: number;
   isPremium: boolean;
+  isFreePreview?: boolean;
+  isLocked?: boolean;
   lastAttempt: {
     score: number;
     maxScore: number;
@@ -186,9 +188,14 @@ export const testService = {
     const qs = query.toString();
     const res = await api.get<{
       success: boolean;
-      data: { questions: PracticeQuestionItem[] };
+      data: {
+        questions: PracticeQuestionItem[];
+        isLimitedPreview?: boolean;
+        totalAvailableCount?: number;
+        previewLimit?: number;
+      };
     }>(`/tests/practice${qs ? `?${qs}` : ""}`);
-    return res.data.data.questions;
+    return res.data.data;
   },
 
   async checkPracticeAnswer(questionId: string, selectedOptionIndex: number) {

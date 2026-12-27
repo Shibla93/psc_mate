@@ -21,6 +21,7 @@ export interface UserSubscription {
   plan: "free" | "monthly" | "yearly" | "exam_pass";
   status: "active" | "expired" | "cancelled" | "pending";
   expiresAt?: string | null;
+  isPremium?: boolean;
 }
 
 interface ApiEnvelope<T> {
@@ -51,14 +52,22 @@ export interface UpdateProfilePayload {
 export const authService = {
   async register(payload: RegisterPayload) {
     const res = await api.post<
-      ApiEnvelope<{ user: AuthUser; token: string }>
+      ApiEnvelope<{
+        user: AuthUser;
+        token: string;
+        subscription?: UserSubscription;
+      }>
     >("/auth/register", payload);
     return res.data;
   },
 
   async login(payload: LoginPayload) {
     const res = await api.post<
-      ApiEnvelope<{ user: AuthUser; token: string }>
+      ApiEnvelope<{
+        user: AuthUser;
+        token: string;
+        subscription?: UserSubscription;
+      }>
     >("/auth/login", payload);
     return res.data;
   },

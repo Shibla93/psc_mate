@@ -1,28 +1,79 @@
 import mongoose from "mongoose";
 import { MockTest } from "../models/MockTest.js";
 import { Question } from "../models/Question.js";
-import { Subscription } from "../models/Subscription.js";
 import { TestAttempt } from "../models/TestAttempt.js";
 import { ApiError } from "../utils/ApiError.js";
+import { hasActivePremiumPass } from "../utils/subscriptionUtils.js";
 
-const assertPremiumAccess = async (user) => {
+const FREE_FULL_TEST_PREVIEW = 1;
+const FREE_TOPIC_TEST_PREVIEW = 2;
+const FREE_PRACTICE_PREVIEW_LIMIT = 10;
+
+const getTestSortPriority = (t) => {
+  const title = t.titleMl || "";
+  if (/Degree Prelims/i.test(title)) return 2;
+  if (/LDC|എൽ\.ഡി\.സി|Official PYQ|Chapter Quiz|Sports & Awards/i.test(title)) {
+    return 0;
+  }
+  return 1;
+};
+
+/**
+ * Deterministically picks 1 Full Paper + 2 Subject/Topic Tests as Free Preview
+ * so students can try the app before unlocking the ₹99 LDC 2027 Pass.
+ * Any test explicitly marked `isPremium: true` is never free.
+ */
+const getFreePreviewTestIdSet = async () => {
+  const candidates = await MockTest.find({
+    isPublished: true,
+    isPremium: { $ne: true },
+  })
+    .select("_id testType titleMl questionIds createdAt")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const nonEmpty = candidates
+    .filter((t) => (t.questionIds?.length || 0) > 0)
+    .sort((a, b) => getTestSortPriority(a) - getTestSortPriority(b));
+
+  const freeIds = new Set();
+  const fullPapers = nonEmpty.filter((t) => t.testType === "full_mock");
+  const topicTests = nonEmpty.filter((t) => t.testType !== "full_mock");
+
+  for (const t of fullPapers.slice(0, FREE_FULL_TEST_PREVIEW)) {
+    freeIds.add(t._id.toString());
+  }
+  for (const t of topicTests.slice(0, FREE_TOPIC_TEST_PREVIEW)) {
+    freeIds.add(t._id.toString());
+  }
+
+  return freeIds;
+};
+
+const assertCanAccessTest = async (test, user) => {
   if (!user || user.role === "admin") return;
 
-  const activeSub = await Subscription.findOne({
-    userId: user._id,
-    status: "active",
-  })
-    .sort({ createdAt: -1 });
+  const hasPremium = await hasActivePremiumPass(user);
+  if (hasPremium) return;
 
-  if (!activeSub || !activeSub.isValidPremium()) {
+  if (test.isPremium) {
     throw new ApiError(
       403,
-      "This is a Premium mock test. Please contact PSC Mate to upgrade your plan."
+      "Unlock the LDC 2027 Exam Pass (₹99 Launch Offer) to access all Mock Tests & PYQs."
+    );
+  }
+
+  const freeIds = await getFreePreviewTestIdSet();
+  if (!freeIds.has(test._id.toString())) {
+    throw new ApiError(
+      403,
+      "Free preview includes 3 sample tests. Unlock the LDC 2027 Exam Pass (₹99 Launch Offer) for all 53+ Mock Tests!"
     );
   }
 };
 
 export const listPublishedTests = async ({
+  user = null,
   userId,
   testType,
   subjectId,
@@ -37,7 +88,7 @@ export const listPublishedTests = async ({
     filter.chapterId = chapterId;
   }
 
-  const [tests, userAttempts] = await Promise.all([
+  const [tests, userAttempts, hasPremium, freeIds] = await Promise.all([
     MockTest.find(filter)
       .sort({ createdAt: -1 })
       .populate("subjectId", "titleMl titleEn")
@@ -47,6 +98,8 @@ export const listPublishedTests = async ({
       .sort({ submittedAt: -1 })
       .select("mockTestId score maxScore accuracyPercent submittedAt")
       .lean(),
+    hasActivePremiumPass(user),
+    getFreePreviewTestIdSet(),
   ]);
 
   const latestAttemptMap = new Map();
@@ -57,20 +110,27 @@ export const listPublishedTests = async ({
     }
   }
 
-  return tests.map((test) => ({
-    _id: test._id,
-    titleMl: test.titleMl,
-    titleEn: test.titleEn,
-    testType: test.testType,
-    subject: test.subjectId || null,
-    chapter: test.chapterId || null,
-    questionCount: test.questionIds?.length || 0,
-    durationMinutes: test.durationMinutes,
-    marksPerQuestion: test.marksPerQuestion,
-    negativeMark: test.negativeMark,
-    isPremium: test.isPremium,
-    lastAttempt: latestAttemptMap.get(test._id.toString()) || null,
-  }));
+  return tests.map((test) => {
+    const isFreePreview = !test.isPremium && freeIds.has(test._id.toString());
+    const isLocked = !hasPremium && !isFreePreview;
+
+    return {
+      _id: test._id,
+      titleMl: test.titleMl,
+      titleEn: test.titleEn,
+      testType: test.testType,
+      subject: test.subjectId || null,
+      chapter: test.chapterId || null,
+      questionCount: test.questionIds?.length || 0,
+      durationMinutes: test.durationMinutes,
+      marksPerQuestion: test.marksPerQuestion,
+      negativeMark: test.negativeMark,
+      isPremium: Boolean(test.isPremium || !isFreePreview),
+      isFreePreview,
+      isLocked,
+      lastAttempt: latestAttemptMap.get(test._id.toString()) || null,
+    };
+  });
 };
 
 export const getTestForAttempt = async (testId, user = null) => {
@@ -93,9 +153,7 @@ export const getTestForAttempt = async (testId, user = null) => {
     throw new ApiError(404, "Mock test not found or not published");
   }
 
-  if (test.isPremium) {
-    await assertPremiumAccess(user);
-  }
+  await assertCanAccessTest(test, user);
 
   return {
     _id: test._id,
@@ -112,6 +170,7 @@ export const getTestForAttempt = async (testId, user = null) => {
 };
 
 export const submitMockTestAttempt = async ({
+  user = null,
   userId,
   testId,
   answers,
@@ -131,6 +190,10 @@ export const submitMockTestAttempt = async ({
 
   if (!test || !test.questionIds?.length) {
     throw new ApiError(404, "Mock test has no active questions");
+  }
+
+  if (user) {
+    await assertCanAccessTest(test, user);
   }
 
   const answerMap = new Map(
@@ -273,6 +336,7 @@ export const getAttemptDetailForUser = async ({ userId, attemptId }) => {
 };
 
 export const listPracticeQuestions = async ({
+  user = null,
   subjectId,
   chapterId,
   category,
@@ -292,14 +356,30 @@ export const listPracticeQuestions = async ({
     filter.category = category;
   }
 
-  return Question.find(filter)
+  const [hasPremium, totalAvailableCount] = await Promise.all([
+    hasActivePremiumPass(user),
+    Question.countDocuments(filter),
+  ]);
+
+  const effectiveLimit = hasPremium
+    ? Math.min(50, Math.max(1, Number(limit) || 20))
+    : Math.min(FREE_PRACTICE_PREVIEW_LIMIT, Math.max(1, Number(limit) || 10));
+
+  const questions = await Question.find(filter)
     .sort({ createdAt: -1 })
-    .limit(Math.min(50, Math.max(1, Number(limit) || 20)))
+    .limit(effectiveLimit)
     .select(
       "subjectId topicId chapterId category examName examYear questionMl questionEn options difficulty isVerified"
     )
     .populate("subjectId", "titleMl titleEn")
     .lean();
+
+  return {
+    questions,
+    isLimitedPreview: !hasPremium && totalAvailableCount > effectiveLimit,
+    totalAvailableCount,
+    previewLimit: FREE_PRACTICE_PREVIEW_LIMIT,
+  };
 };
 
 export const checkSinglePracticeAnswer = async ({

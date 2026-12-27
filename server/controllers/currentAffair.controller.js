@@ -6,7 +6,8 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 export const getCurrentAffairs = asyncHandler(async (req, res) => {
-  const items = await listPublishedCurrentAffairs({
+  const data = await listPublishedCurrentAffairs({
+    user: req.user,
     userId: req.user._id,
     category: req.query.category,
     dateKey: req.query.dateKey,
@@ -16,7 +17,7 @@ export const getCurrentAffairs = asyncHandler(async (req, res) => {
 
   res
     .status(200)
-    .json(new ApiResponse(200, "Current affairs loaded", { items }));
+    .json(new ApiResponse(200, "Current affairs loaded", data));
 });
 
 export const checkCurrentAffairQuiz = asyncHandler(async (req, res) => {

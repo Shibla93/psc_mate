@@ -2,15 +2,26 @@ import mongoose from "mongoose";
 import { Bookmark } from "../models/Bookmark.js";
 import { CurrentAffair } from "../models/CurrentAffair.js";
 import { ApiError } from "../utils/ApiError.js";
+import { hasActivePremiumPass } from "../utils/subscriptionUtils.js";
+import { STRICT_TABLOID_CLEANUP_REGEX } from "./automation.service.js";
+
+const FREE_CA_PREVIEW_LIMIT = 12;
 
 export const listPublishedCurrentAffairs = async ({
+  user = null,
   userId,
   category,
   dateKey,
   search,
   limit = 200,
 }) => {
-  const filter = { isPublished: true };
+  const filter = {
+    isPublished: true,
+    $nor: [
+      { titleMl: STRICT_TABLOID_CLEANUP_REGEX },
+      { summaryMl: STRICT_TABLOID_CLEANUP_REGEX },
+    ],
+  };
 
   if (category && category !== "all") {
     filter.category = category;
@@ -23,10 +34,19 @@ export const listPublishedCurrentAffairs = async ({
     filter.$or = [{ titleMl: regex }, { summaryMl: regex }];
   }
 
+  const [hasPremium, totalAvailableCount] = await Promise.all([
+    hasActivePremiumPass(user),
+    CurrentAffair.countDocuments(filter),
+  ]);
+
+  const effectiveLimit = hasPremium
+    ? Math.min(500, Math.max(1, Number(limit) || 200))
+    : Math.min(FREE_CA_PREVIEW_LIMIT, Math.max(1, Number(limit) || 12));
+
   const [items, userBookmarks] = await Promise.all([
     CurrentAffair.find(filter)
       .sort({ date: -1, createdAt: -1 })
-      .limit(Math.min(500, Math.max(1, Number(limit) || 200)))
+      .limit(effectiveLimit)
       .lean(),
     Bookmark.find({ userId, itemType: "CurrentAffair" })
       .select("itemId")
@@ -37,22 +57,27 @@ export const listPublishedCurrentAffairs = async ({
     userBookmarks.map((b) => b.itemId.toString())
   );
 
-  return items.map((item) => ({
-    _id: item._id,
-    date: item.date,
-    dateKey: item.dateKey,
-    category: item.category,
-    titleMl: item.titleMl,
-    summaryMl: item.summaryMl,
-    keyFactsMl: item.keyFactsMl || [],
-    sourceName: item.sourceName || "",
-    isBookmarked: bookmarkedIds.has(item._id.toString()),
-    quizQuestions: (item.quizQuestions || []).map((q) => ({
-      _id: q._id,
-      questionMl: q.questionMl,
-      options: q.options,
+  return {
+    items: items.map((item) => ({
+      _id: item._id,
+      date: item.date,
+      dateKey: item.dateKey,
+      category: item.category,
+      titleMl: item.titleMl,
+      summaryMl: item.summaryMl,
+      keyFactsMl: item.keyFactsMl || [],
+      sourceName: item.sourceName || "",
+      isBookmarked: bookmarkedIds.has(item._id.toString()),
+      quizQuestions: (item.quizQuestions || []).map((q) => ({
+        _id: q._id,
+        questionMl: q.questionMl,
+        options: q.options,
+      })),
     })),
-  }));
+    isPreview: !hasPremium && totalAvailableCount > effectiveLimit,
+    totalAvailableCount,
+    previewLimit: FREE_CA_PREVIEW_LIMIT,
+  };
 };
 
 export const checkCurrentAffairQuizAnswer = async ({
