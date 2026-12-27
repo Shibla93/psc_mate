@@ -585,15 +585,21 @@ export function TestsPage() {
                 </span>
                 <div>
                   <p className="text-sm font-extrabold text-slate-900 dark:text-white">
-                    Free Preview: Try 3 Sample Tests Free
+                    Free Preview: 3 Sample Tests Included
                   </p>
                   <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Unlock all <strong>{tests.length} Mock Tests</strong> &amp;{" "}
-                    <strong>1,250+ Official PYQs</strong> with the{" "}
+                    Pay{" "}
                     <span className="font-bold text-indigo-700 dark:text-indigo-300">
-                      ₹99 Launch Offer
+                      ₹99 once
                     </span>{" "}
-                    (one-time, valid till LDC 2027).
+                    to unlock{" "}
+                    <strong>
+                      {testTypeFilter === "all"
+                        ? `ALL ${tests.length} Mock Tests`
+                        : "ALL 53+ Mock Tests"}
+                    </strong>{" "}
+                    (Full Papers, Subject &amp; Chapter Tests) &amp;{" "}
+                    <strong>1,250+ Official PYQs</strong> — valid till LDC 2027.
                   </p>
                 </div>
               </div>
@@ -706,8 +712,8 @@ export function TestsPage() {
                           : test.testType.replace("_", " ")}
                       </span>
                       {locked ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                          <Lock size={10} /> ₹99 Pass
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          <Lock size={10} /> Locked
                         </span>
                       ) : test.isFreePreview && !isPremiumAccess ? (
                         <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -734,7 +740,7 @@ export function TestsPage() {
                     {test.lastAttempt
                       ? `Last: ${test.lastAttempt.score}/${test.lastAttempt.maxScore} (${test.lastAttempt.accuracyPercent}%)`
                       : locked
-                        ? "LDC 2027 Pass"
+                        ? "Included in ₹99 All-Access Pass"
                         : "Not attempted"}
                   </span>
 
@@ -743,7 +749,7 @@ export function TestsPage() {
                       type="button"
                       onClick={() => {
                         setUpgradeMsg(
-                          `Unlock "${test.titleMl}" and all other official mock tests with the ₹99 Launch Offer.`
+                          `Pay ₹99 once (not per test) to unlock "${test.titleMl}" and ALL other Mock Tests, PYQs & Current Affairs.`
                         );
                         setUpgradeOpen(true);
                       }}

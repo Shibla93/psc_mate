@@ -1015,9 +1015,9 @@ export function CurrentAffairsPage() {
                 Current Affairs entries
               </p>
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-                Unlock the full 2023–2026 Awards, FIFA, Oscars, Nobel, Schemes,
-                Daily Updates &amp; 64+ Quizzes with the{" "}
-                <strong>₹99 Launch Offer</strong>!
+                Pay <strong>₹99 once</strong> to unlock the full 2023–2026
+                Awards, FIFA, Oscars, Nobel, Schemes, Daily Updates &amp; 64+
+                Quizzes — included in the same All-Access Pass!
               </p>
             </div>
           </div>

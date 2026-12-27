@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Crown, Loader2, LogOut, Save, User } from "lucide-react";
+import { UpgradePassModal } from "../components/UpgradePassModal";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { logoutUser, updateUserProfile } from "../redux/slices/authSlice";
 import type { PreferredLanguage } from "../services/authService";
@@ -18,6 +19,9 @@ export function ProfilePage() {
   const [preferredLanguage, setPreferredLanguage] =
     useState<PreferredLanguage>(user?.preferredLanguage || "ml");
   const [savedNotice, setSavedNotice] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const isPremiumAccess =
+    user?.role === "admin" || Boolean(subscription?.isPremium);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,6 +66,14 @@ export function ProfilePage() {
                 ? `Valid until exam (${new Date(subscription.expiresAt).toLocaleDateString()})`
                 : "Valid until LDC 2027 exam completes"}
             </span>
+          ) : !isPremiumAccess ? (
+            <button
+              type="button"
+              onClick={() => setUpgradeOpen(true)}
+              className="mt-1 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold text-slate-950 shadow-xs transition hover:bg-amber-300"
+            >
+              Upgrade All-Access • ₹99
+            </button>
           ) : (
             subscription?.plan !== "free" &&
             subscription?.expiresAt && (
@@ -182,6 +194,12 @@ export function ProfilePage() {
           </button>
         </div>
       </form>
+
+      <UpgradePassModal
+        open={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+        contextMessage="Pay ₹99 once to unlock ALL 53+ Mock Tests, 1,250+ Official PYQs & Full Current Affairs."
+      />
     </div>
   );
 }

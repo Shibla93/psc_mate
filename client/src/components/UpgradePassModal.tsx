@@ -10,10 +10,11 @@ interface UpgradePassModalProps {
 }
 
 const PASS_FEATURES = [
+  "One-time ₹99 payment unlocks everything (not per test!)",
   "All 53+ Official Mock Tests & Full LDC Papers",
   "1,250+ Verified PYQs & Topic Practice Bank",
   "Full 2023–2026 Current Affairs, Daily Updates & MCQs",
-  "One-time payment • Valid until LDC 2027 exam completes",
+  "Valid until LDC 2027 exam completes",
 ];
 
 export function UpgradePassModal({
@@ -73,7 +74,7 @@ export function UpgradePassModal({
               ₹299
             </span>
             <span className="rounded-full bg-emerald-500/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
-              One-Time
+              One-Time • All Access
             </span>
           </div>
         </div>
