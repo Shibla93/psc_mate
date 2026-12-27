@@ -428,46 +428,46 @@ export const ldcSyllabus = [
   },
   {
     id: "general-english",
-    title: "ജനറൽ ഇംഗ്ലീഷ്",
+    title: "General English",
     marks: 10,
     topics: [
       {
         id: "english-grammar",
-        title: "ഇംഗ്ലീഷ് ഗ്രാമർ",
+        title: "English Grammar",
         children: [
-          { id: "en1", title: "വാക്യങ്ങളുടെ തരങ്ങളും വാക്യപരിവർത്തനവും (Types of Sentences and Interchange of Sentences)" },
-          { id: "en2", title: "വ്യത്യസ്ത പദവിഭാഗങ്ങൾ (Parts of Speech)" },
-          { id: "en3", title: "കർത്താവും ക്രിയയും തമ്മിലുള്ള യോജിപ്പ് (Subject-Verb Agreement)" },
-          { id: "en4", title: "ആർട്ടിക്കിളുകൾ: നിശ്ചിതവും അനിശ്ചിതവുമായ ആർട്ടിക്കിളുകൾ (Articles)" },
-          { id: "en5", title: "പ്രധാന സഹായക ക്രിയകളുടെയും മോഡൽ സഹായക ക്രിയകളുടെയും ഉപയോഗം (Primary and Modal Auxiliary Verbs)" },
-          { id: "en6", title: "ചോദ്യവാലികൾ (Question Tags)" },
-          { id: "en7", title: "ഇൻഫിനിറ്റീവും ജെറണ്ടും (Infinitive and Gerunds)" },
-          { id: "en8", title: "കാലങ്ങൾ (Tenses)" },
-          { id: "en9", title: "വ്യവസ്ഥാ വാക്യങ്ങളിലെ കാലങ്ങൾ (Tenses in Conditional Sentences)" },
-          { id: "en10", title: "പ്രിപോസിഷനുകൾ (Prepositions)" },
-          { id: "en11", title: "കോറിലേറ്റീവുകളുടെ ഉപയോഗം (Correlatives)" },
-          { id: "en12", title: "നേരിട്ടുള്ളതും പരോക്ഷവുമായ പ്രസ്താവന (Direct and Indirect Speech)" },
-          { id: "en13", title: "കർത്തരി-കർമ്മണി പ്രയോഗം (Active and Passive Voice)" },
-          { id: "en14", title: "വാക്യശുദ്ധി (Correction of Sentences)" },
-          { id: "en15", title: "താരതമ്യത്തിന്റെ ഡിഗ്രികൾ (Degrees of Comparison)" }
+          { id: "en1", title: "Types of Sentences and Interchange of Sentences" },
+          { id: "en2", title: "Different Parts of Speech" },
+          { id: "en3", title: "Agreement of Subject and Verb" },
+          { id: "en4", title: "Articles — Definite and Indefinite" },
+          { id: "en5", title: "Uses of Primary and Modal Auxiliary Verbs" },
+          { id: "en6", title: "Question Tags" },
+          { id: "en7", title: "Infinitive and Gerunds" },
+          { id: "en8", title: "Tenses" },
+          { id: "en9", title: "Tenses in Conditional Sentences" },
+          { id: "en10", title: "Prepositions" },
+          { id: "en11", title: "Use of Correlatives" },
+          { id: "en12", title: "Direct and Indirect Speech" },
+          { id: "en13", title: "Active and Passive Voice" },
+          { id: "en14", title: "Correction of Sentences" },
+          { id: "en15", title: "Degrees of Comparison" }
         ]
       },
       {
         id: "english-vocabulary",
-        title: "പദസമ്പത്ത് (Vocabulary)",
+        title: "Vocabulary",
         children: [
-          { id: "ev1", title: "ഏകവചനവും ബഹുവചനവും; ലിംഗമാറ്റം; സമൂഹനാമങ്ങൾ" },
-          { id: "ev2", title: "പദരൂപീകരണം; പ്രിഫിക്സ്, സഫിക്സ് എന്നിവയുടെ ഉപയോഗം" },
-          { id: "ev3", title: "സംയുക്ത പദങ്ങൾ (Compound Words)" },
-          { id: "ev4", title: "പര്യായപദങ്ങൾ (Synonyms)" },
-          { id: "ev5", title: "വിപരീതപദങ്ങൾ (Antonyms)" },
-          { id: "ev6", title: "ഫ്രേസൽ വെർബുകൾ (Phrasal Verbs)" },
-          { id: "ev7", title: "വിദേശ പദങ്ങളും പ്രയോഗങ്ങളും (Foreign Words and Phrases)" },
-          { id: "ev8", title: "ഒറ്റവാക്കിൽ പറയാവുന്നവ (One Word Substitutes)" },
-          { id: "ev9", title: "പലപ്പോഴും തെറ്റിദ്ധരിക്കപ്പെടുന്ന പദങ്ങൾ (Words Often Confused)" },
-          { id: "ev10", title: "അക്ഷരശുദ്ധി പരിശോധന (Spelling Test)" },
-          { id: "ev11", title: "ശൈലികളും അവയുടെ അർത്ഥവും (Idioms and their Meanings)" },
-          { id: "ev12", title: "സാധാരണ ചുരുക്കെഴുത്തുകളുടെ പൂർണ്ണരൂപവും അർത്ഥവും (Common Abbreviations)" }
+          { id: "ev1", title: "Singular & Plural, Change of Gender, Collective Nouns" },
+          { id: "ev2", title: "Word Formation — Prefixes and Suffixes" },
+          { id: "ev3", title: "Compound Words" },
+          { id: "ev4", title: "Synonyms" },
+          { id: "ev5", title: "Antonyms" },
+          { id: "ev6", title: "Phrasal Verbs" },
+          { id: "ev7", title: "Foreign Words and Phrases" },
+          { id: "ev8", title: "One Word Substitutes" },
+          { id: "ev9", title: "Words Often Confused" },
+          { id: "ev10", title: "Spelling Test" },
+          { id: "ev11", title: "Idioms and their Meanings" },
+          { id: "ev12", title: "Common Abbreviations and Expansions" }
         ]
       }
     ]

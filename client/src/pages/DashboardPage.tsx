@@ -1,11 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  Bell,
+  BellRing,
   BookOpen,
   CalendarClock,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Flame,
   RefreshCw,
   RotateCcw,
@@ -32,10 +35,63 @@ export function DashboardPage() {
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
   const { data, isLoading, error } = useAppSelector((state) => state.dashboard);
+  const [reminderEnabled, setReminderEnabled] = useState(() => {
+    try {
+      return window.localStorage.getItem("pscmate_daily_reminder") === "true";
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     dispatch(fetchDashboard());
   }, [dispatch]);
+
+  // Send one daily revision reminder notification when enabled & user has due revisions
+  useEffect(() => {
+    if (!reminderEnabled || !data) return;
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const lastSent = window.localStorage.getItem("pscmate_last_reminder_date");
+    const dueCount = data.upcomingRevisions?.length || 0;
+    if (lastSent === today || dueCount === 0) return;
+
+    try {
+      new Notification("PSC Mate — Daily Revision Reminder", {
+        body: `You have ${dueCount} revision topic${dueCount === 1 ? "" : "s"} due today. Keep your streak alive!`,
+        icon: "/icon-192.png",
+      });
+      window.localStorage.setItem("pscmate_last_reminder_date", today);
+    } catch {
+      // Browser may block Notification constructor in some contexts
+    }
+  }, [data, reminderEnabled]);
+
+  const handleToggleDailyReminder = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+
+    if (reminderEnabled) {
+      setReminderEnabled(false);
+      window.localStorage.setItem("pscmate_daily_reminder", "false");
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      setReminderEnabled(true);
+      window.localStorage.setItem("pscmate_daily_reminder", "true");
+      try {
+        new Notification("PSC Mate Daily Reminder Enabled!", {
+          body: "We'll remind you about due revisions every day.",
+          icon: "/icon-192.png",
+        });
+      } catch {
+        // Ignore
+      }
+    }
+  };
 
   if (isLoading && !data) {
     return (
@@ -176,6 +232,54 @@ export function DashboardPage() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Official Kerala PSC Direct Links & Daily Revision Reminder */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+            Official PSC Links:
+          </span>
+          <a
+            href="https://thulasi.psc.kerala.gov.in/thulasi/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-indigo-700"
+          >
+            Apply Direct (Thulasi) <ExternalLink size={12} />
+          </a>
+          <a
+            href="https://www.keralapsc.gov.in/notifications"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            Notifications <ExternalLink size={12} />
+          </a>
+          <a
+            href="https://www.keralapsc.gov.in/answer-key"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            Answer Keys <ExternalLink size={12} />
+          </a>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleToggleDailyReminder}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+            reminderEnabled
+              ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+              : "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+          }`}
+        >
+          {reminderEnabled ? <BellRing size={13} /> : <Bell size={13} />}
+          {reminderEnabled
+            ? "Daily Revision Alert ON"
+            : "Enable Revision Alert"}
+        </button>
       </section>
 
       {/* KPI Cards */}

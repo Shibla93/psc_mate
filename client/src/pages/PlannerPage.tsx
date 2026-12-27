@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
+  BookOpen,
   CalendarDays,
   Check,
   ChevronLeft,
@@ -13,7 +14,10 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "../redux/hooks";
+import { fetchSyllabus } from "../redux/slices/syllabusSlice";
 import { api, extractApiErrorMessage } from "../services/api";
+import type { SyllabusChapter, SyllabusTopicNode } from "../services/syllabusService";
 import {
   plannerService,
   type CalendarPlanSummary,
@@ -39,7 +43,38 @@ const formatTimer = (seconds: number) => {
     .join(":");
 };
 
+const LDC_PLANNER_TOPICS = [
+  { id: "history", label: "History", subjectCode: "general-knowledge" },
+  { id: "geography", label: "Geography", subjectCode: "general-knowledge" },
+  { id: "economics", label: "Economics", subjectCode: "general-knowledge" },
+  { id: "constitution", label: "Constitution", subjectCode: "general-knowledge" },
+  { id: "physics", label: "Physics", subjectCode: "general-knowledge" },
+  { id: "chemistry", label: "Chemistry", subjectCode: "general-knowledge" },
+  { id: "biology", label: "Biology", subjectCode: "general-knowledge" },
+  { id: "it", label: "IT & Computer", subjectCode: "general-knowledge" },
+  { id: "maths", label: "Maths", subjectCode: "arithmetic-mental-ability" },
+  { id: "mental", label: "Mental Ability", subjectCode: "arithmetic-mental-ability" },
+  { id: "english", label: "English", subjectCode: "general-english" },
+  { id: "malayalam", label: "Malayalam", subjectCode: "regional-language" },
+  { id: "ca", label: "Current Affairs", subjectCode: "current-affairs" },
+] as const;
+
+const collectPlannerChapters = (
+  topics: SyllabusTopicNode[]
+): SyllabusChapter[] => {
+  const list: SyllabusChapter[] = [];
+  for (const t of topics) {
+    list.push(...t.chapters);
+    list.push(...collectPlannerChapters(t.topics));
+  }
+  return list;
+};
+
 export function PlannerPage() {
+  const dispatch = useAppDispatch();
+  const { subjects: syllabusTree } = useAppSelector((state) => state.syllabus);
+  const [showSyllabusPicker, setShowSyllabusPicker] = useState(false);
+  const [pickerTopicId, setPickerTopicId] = useState("");
   const todayKey = useMemo(() => getLocalDateKey(new Date()), []);
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [calendarMonth, setCalendarMonth] = useState(() => {
@@ -58,6 +93,16 @@ export function PlannerPage() {
 
   const [targetHours, setTargetHours] = useState(3);
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
+  const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>(() => {
+    try {
+      const saved = window.localStorage.getItem(
+        `pscmate_planner_topics_${getLocalDateKey(new Date())}`
+      );
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskSubjectId, setNewTaskSubjectId] = useState("");
   const [newTaskTargetDate, setNewTaskTargetDate] = useState("");
@@ -74,7 +119,94 @@ export function PlannerPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  // Tick timer
+  useEffect(() => {
+    if (syllabusTree.length === 0) {
+      dispatch(fetchSyllabus());
+    }
+  }, [dispatch, syllabusTree.length]);
+
+  const pickerGroups = useMemo(() => {
+    const groups: Array<{ id: string; title: string; chapters: SyllabusChapter[] }> = [];
+    for (const s of syllabusTree) {
+      for (const t of s.topics) {
+        const chs = [...t.chapters, ...collectPlannerChapters(t.topics)];
+        if (chs.length > 0) {
+          groups.push({ id: t._id, title: t.titleMl, chapters: chs });
+        }
+      }
+    }
+    return groups;
+  }, [syllabusTree]);
+
+  const activePickerGroup =
+    pickerGroups.find((g) => g.id === pickerTopicId) || pickerGroups[0] || null;
+
+  const handleAddChapterTask = async (chapterTitle: string) => {
+    setSaving(true);
+    setError("");
+    try {
+      const updated = await plannerService.addTask(selectedDate, {
+        title: chapterTitle,
+        subjectId: null,
+        targetDate: selectedDate,
+      });
+      setPlan(updated);
+      const [pending] = await Promise.all([
+        plannerService.getPendingTasks(),
+        loadMonthData(),
+      ]);
+      setPendingTasks(pending);
+      showTempNotice("Chapter added to today's plan.");
+    } catch (err) {
+      setError(extractApiErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const resolveSubjectIdByCode = useCallback(
+    (code: string) => {
+      const found = subjects.find((s) => {
+        const key = `${s.titleEn || ""} ${s.titleMl || ""}`.toLowerCase();
+        return (
+          (code === "general-knowledge" &&
+            (key.includes("general knowledge") ||
+              key.includes("പൊതുവിജ്ഞാനം"))) ||
+          (code === "current-affairs" &&
+            (key.includes("current affairs") || key.includes("ആനുകാലിക"))) ||
+          (code === "arithmetic-mental-ability" &&
+            (key.includes("arithmetic") || key.includes("ലഘുഗണിതം"))) ||
+          (code === "general-english" &&
+            (key.includes("english") || key.includes("ഇംഗ്ലീഷ്"))) ||
+          (code === "regional-language" &&
+            (key.includes("regional") || key.includes("പ്രാദേശിക")))
+        );
+      });
+      return found?._id || "";
+    },
+    [subjects]
+  );
+
+  const [sessionTopicId, setSessionTopicId] = useState("history");
+  const [newTaskTopicId, setNewTaskTopicId] = useState("");
+
+  const handleTimerSubjectChange = (topicId: string) => {
+    setSessionTopicId(topicId);
+    const topic = LDC_PLANNER_TOPICS.find((t) => t.id === topicId);
+    if (topic) {
+      setSessionSubjectId(resolveSubjectIdByCode(topic.subjectCode));
+    }
+  };
+
+  const handleTaskSubjectChange = (topicId: string) => {
+    setNewTaskTopicId(topicId);
+    const topic = LDC_PLANNER_TOPICS.find((t) => t.id === topicId);
+    setNewTaskSubjectId(
+      topic ? resolveSubjectIdByCode(topic.subjectCode) : ""
+    );
+  };
+
+  // Timer tick
   useEffect(() => {
     if (!timerRunning) return undefined;
     const id = window.setInterval(() => {
@@ -139,6 +271,14 @@ export function PlannerPage() {
         setPlan(dayPlan);
         setTargetHours(Number((dayPlan.targetMinutes / 60).toFixed(2)));
         setSelectedSubjectIds(dayPlan.selectedSubjectIds.map((s) => s._id));
+        try {
+          const saved = window.localStorage.getItem(
+            `pscmate_planner_topics_${selectedDate}`
+          );
+          setSelectedTopicIds(saved ? JSON.parse(saved) : []);
+        } catch {
+          setSelectedTopicIds([]);
+        }
         setSessions(daySessions);
         setPendingTasks(allPending);
         setError("");
@@ -186,6 +326,14 @@ export function PlannerPage() {
     setError("");
     try {
       const mins = Math.min(960, Math.max(15, Math.round(targetHours * 60)));
+      try {
+        window.localStorage.setItem(
+          `pscmate_planner_topics_${selectedDate}`,
+          JSON.stringify(selectedTopicIds)
+        );
+      } catch {
+        // Ignore storage errors
+      }
       const updated = await plannerService.updateDailyPlan(selectedDate, {
         targetMinutes: mins,
         selectedSubjectIds,
@@ -200,12 +348,85 @@ export function PlannerPage() {
     }
   };
 
-  const toggleSubjectChip = (subjectId: string) => {
-    setSelectedSubjectIds((prev) =>
-      prev.includes(subjectId)
-        ? prev.filter((id) => id !== subjectId)
-        : [...prev, subjectId]
+  const syncSubjectIdsFromTopics = (nextTopicIds: string[]) => {
+    const neededCodes = new Set(
+      LDC_PLANNER_TOPICS.filter((t) => nextTopicIds.includes(t.id)).map(
+        (t) => t.subjectCode
+      )
     );
+    const matchedIds = subjects
+      .filter((s) => {
+        const key = `${s.titleEn || ""} ${s.titleMl || ""}`.toLowerCase();
+        return (
+          (neededCodes.has("general-knowledge") &&
+            (key.includes("general knowledge") ||
+              key.includes("പൊതുവിജ്ഞാനം"))) ||
+          (neededCodes.has("current-affairs") &&
+            (key.includes("current affairs") || key.includes("ആനുകാലിക"))) ||
+          (neededCodes.has("arithmetic-mental-ability") &&
+            (key.includes("arithmetic") || key.includes("ലഘുഗണിതം"))) ||
+          (neededCodes.has("general-english") &&
+            (key.includes("english") || key.includes("ഇംഗ്ലീഷ്"))) ||
+          (neededCodes.has("regional-language") &&
+            (key.includes("regional") || key.includes("പ്രാദേശിക")))
+        );
+      })
+      .map((s) => s._id);
+    setSelectedSubjectIds(matchedIds);
+  };
+
+  const toggleTopicChip = (topicId: string) => {
+    setSelectedTopicIds((prev) => {
+      const next = prev.includes(topicId)
+        ? prev.filter((id) => id !== topicId)
+        : [...prev, topicId];
+      syncSubjectIdsFromTopics(next);
+      return next;
+    });
+  };
+
+  const handleAddSelectedTopicsAsTasks = async () => {
+    if (selectedTopicIds.length === 0) return;
+    setSaving(true);
+    setError("");
+    try {
+      const existingTitles = new Set(
+        (plan?.tasks || []).map((t) => t.title.toLowerCase())
+      );
+      let latestPlan = plan;
+      let addedCount = 0;
+
+      for (const topicId of selectedTopicIds) {
+        const topic = LDC_PLANNER_TOPICS.find((t) => t.id === topicId);
+        if (!topic) continue;
+        const taskTitle = `Study ${topic.label}`;
+        if (existingTitles.has(taskTitle.toLowerCase())) continue;
+
+        latestPlan = await plannerService.addTask(selectedDate, {
+          title: taskTitle,
+          subjectId: null,
+          targetDate: selectedDate,
+        });
+        existingTitles.add(taskTitle.toLowerCase());
+        addedCount += 1;
+      }
+
+      if (latestPlan) setPlan(latestPlan);
+      const [pending] = await Promise.all([
+        plannerService.getPendingTasks(),
+        loadMonthData(),
+      ]);
+      setPendingTasks(pending);
+      showTempNotice(
+        addedCount > 0
+          ? `Added ${addedCount} syllabus task${addedCount === 1 ? "" : "s"} to today.`
+          : "All selected subjects are already in today's tasks."
+      );
+    } catch (err) {
+      setError(extractApiErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAddTask = async (e: FormEvent) => {
@@ -461,9 +682,27 @@ export function PlannerPage() {
             </div>
 
             <div className="mt-4 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 p-5 text-center text-white">
-              <p className="font-mono text-3xl font-extrabold tracking-wider">
+              <p className="font-mono text-4xl font-extrabold tracking-wider">
                 {formatTimer(timerSeconds)}
               </p>
+
+              <div className="mt-3 flex items-center justify-center gap-1.5">
+                {[15, 25, 45, 60].map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => setManualMinutes(mins)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                      manualMinutes === mins
+                        ? "bg-teal-400 text-slate-950"
+                        : "bg-white/10 text-indigo-100 hover:bg-white/20"
+                    }`}
+                  >
+                    {mins}m
+                  </button>
+                ))}
+              </div>
+
               <div className="mt-4 flex items-center justify-center gap-2">
                 <button
                   type="button"
@@ -490,7 +729,7 @@ export function PlannerPage() {
                   onClick={() => handleLogSession("timer")}
                   className="rounded-xl bg-teal-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-600 disabled:opacity-50"
                 >
-                  Save Timer
+                  Save
                 </button>
               </div>
             </div>
@@ -501,13 +740,13 @@ export function PlannerPage() {
                   Subject
                 </label>
                 <select
-                  value={sessionSubjectId}
-                  onChange={(e) => setSessionSubjectId(e.target.value)}
+                  value={sessionTopicId}
+                  onChange={(e) => handleTimerSubjectChange(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 >
-                  {subjects.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      {s.titleMl}
+                  {LDC_PLANNER_TOPICS.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
                     </option>
                   ))}
                 </select>
@@ -604,24 +843,63 @@ export function PlannerPage() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Subjects for {selectedDate}
-                </label>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Subjects for {selectedDate} ({selectedTopicIds.length}/
+                    {LDC_PLANNER_TOPICS.length})
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedTopicIds.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={handleAddSelectedTopicsAsTasks}
+                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        + Add as Tasks
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allIds = LDC_PLANNER_TOPICS.map((t) => t.id);
+                        setSelectedTopicIds(allIds);
+                        syncSubjectIdsFromTopics(allIds);
+                      }}
+                      className="text-[11px] font-bold text-indigo-600 hover:underline dark:text-indigo-400"
+                    >
+                      Select All
+                    </button>
+                    {selectedTopicIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTopicIds([]);
+                          setSelectedSubjectIds([]);
+                        }}
+                        className="text-[11px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <div className="flex flex-wrap gap-2">
-                  {subjects.map((subject) => {
-                    const active = selectedSubjectIds.includes(subject._id);
+                  {LDC_PLANNER_TOPICS.map((topic) => {
+                    const active = selectedTopicIds.includes(topic.id);
                     return (
                       <button
-                        key={subject._id}
+                        key={topic.id}
                         type="button"
-                        onClick={() => toggleSubjectChip(subject._id)}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+                        onClick={() => toggleTopicChip(topic.id)}
+                        className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                           active
-                            ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-500/20 dark:text-indigo-200"
-                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                            ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                         }`}
                       >
-                        {subject.titleMl}
+                        {active && <Check size={12} />}
+                        {topic.label}
                       </button>
                     );
                   })}
@@ -657,7 +935,57 @@ export function PlannerPage() {
                   All Pending ({pendingTasks.length})
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowSyllabusPicker((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  showSyllabusPicker
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                }`}
+              >
+                <BookOpen size={14} />
+                {showSyllabusPicker ? "Hide Syllabus" : "Pick from Syllabus"}
+              </button>
             </div>
+
+            {showSyllabusPicker && activePickerGroup && (
+              <div className="mt-4 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 dark:border-indigo-900/40 dark:bg-indigo-950/20">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-indigo-800 dark:text-indigo-200">
+                    Tap a chapter to add straight to {selectedDate}
+                  </p>
+                  <select
+                    value={activePickerGroup.id}
+                    onChange={(e) => setPickerTopicId(e.target.value)}
+                    className="rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500 dark:border-indigo-800 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    {pickerGroups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.title} ({g.chapters.length})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mt-3 max-h-48 overflow-y-auto pr-1">
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {activePickerGroup.chapters.map((ch) => (
+                      <button
+                        key={ch._id}
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleAddChapterTask(ch.titleMl)}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-white bg-white px-3 py-2 text-left text-xs font-medium text-slate-700 shadow-2xs transition hover:border-indigo-400 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                      >
+                        <span className="line-clamp-1">{ch.titleMl}</span>
+                        <Plus size={13} className="shrink-0 text-indigo-500" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {taskTab === "day" && (
               <>
@@ -674,14 +1002,14 @@ export function PlannerPage() {
                     className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:col-span-6"
                   />
                   <select
-                    value={newTaskSubjectId}
-                    onChange={(e) => setNewTaskSubjectId(e.target.value)}
+                    value={newTaskTopicId}
+                    onChange={(e) => handleTaskSubjectChange(e.target.value)}
                     className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:col-span-3"
                   >
                     <option value="">Any Subject</option>
-                    {subjects.map((s) => (
-                      <option key={s._id} value={s._id}>
-                        {s.titleMl}
+                    {LDC_PLANNER_TOPICS.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
                       </option>
                     ))}
                   </select>

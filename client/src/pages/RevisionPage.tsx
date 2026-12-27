@@ -78,14 +78,30 @@ export function RevisionPage() {
     }
   }, [dispatch, subjects.length]);
 
-  const subjectChapters = useMemo(() => {
-    const subj =
-      subjects.find((s) => s._id === selectedSubjectId) || subjects[0];
-    if (!subj) return [];
-    return collectTopicChapters(subj.topics);
-  }, [selectedSubjectId, subjects]);
+  const topicOptions = useMemo(() => {
+    const groups: Array<{ id: string; title: string; chapters: SyllabusChapter[] }> = [];
+    for (const s of subjects) {
+      for (const t of s.topics) {
+        const chs = [...t.chapters, ...collectTopicChapters(t.topics)];
+        if (chs.length > 0) {
+          groups.push({ id: t._id, title: t.titleMl, chapters: chs });
+        }
+      }
+    }
+    return groups;
+  }, [subjects]);
 
-  const activeSubjectId = selectedSubjectId || subjects[0]?._id || "";
+  const activeTopicOption =
+    topicOptions.find((t) => t.id === selectedSubjectId) ||
+    topicOptions[0] ||
+    null;
+
+  const subjectChapters = useMemo(
+    () => activeTopicOption?.chapters || [],
+    [activeTopicOption]
+  );
+
+  const activeSubjectId = activeTopicOption?.id || "";
   const activeChapterId =
     selectedChapterId &&
     subjectChapters.some((ch) => ch._id === selectedChapterId)
@@ -285,7 +301,7 @@ export function RevisionPage() {
         >
           <div className="sm:col-span-4">
             <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Subject
+              Subject / Topic
             </label>
             <select
               value={activeSubjectId}
@@ -295,9 +311,9 @@ export function RevisionPage() {
               }}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             >
-              {subjects.map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.titleMl}
+              {topicOptions.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title} ({t.chapters.length})
                 </option>
               ))}
             </select>
