@@ -14,6 +14,7 @@ import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { BookmarksNotesPage } from "./pages/BookmarksNotesPage";
 import { CurrentAffairsPage } from "./pages/CurrentAffairsPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { PayPage } from "./pages/PayPage";
 import { PlannerPage } from "./pages/PlannerPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RevisionPage } from "./pages/RevisionPage";
@@ -63,6 +64,7 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/pay" element={<PayPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route

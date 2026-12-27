@@ -1,5 +1,6 @@
-import { CheckCircle2, Crown, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
+import { CheckCircle2, Crown, Loader2, RefreshCw, Smartphone, Sparkles, X } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useAppDispatch } from "../redux/hooks";
 import { checkAuthSession } from "../redux/slices/authSlice";
 
@@ -108,6 +109,15 @@ export function UpgradePassModal({
               3. Access is activated within minutes!
             </p>
           </div>
+
+          <Link
+            to="/pay"
+            onClick={onClose}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-xs font-extrabold text-slate-950 shadow-xs transition hover:bg-amber-300"
+          >
+            <Smartphone size={15} />
+            Pay ₹99 Now (GPay / PhonePe / UPI)
+          </Link>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <button
