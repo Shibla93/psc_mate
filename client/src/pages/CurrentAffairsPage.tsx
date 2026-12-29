@@ -219,6 +219,18 @@ export function CurrentAffairsPage() {
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
+      // Never show English-only RSS headlines in Malayalam Daily CA (even from stale PWA cache)
+      const hasMalayalam = /[\u0D00-\u0D7F]/.test(item.titleMl || "");
+      const isEnglishNewsSource =
+        /The Hindu|Indian Express|PTI|Reuters|NDTV|News18|Onmanorama/i.test(
+          item.sourceName || ""
+        );
+      if (
+        !hasMalayalam &&
+        (isEnglishNewsSource || (item.quizQuestions?.length || 0) === 0)
+      ) {
+        return false;
+      }
       if (sectionFilter !== "all" && getItemSection(item) !== sectionFilter) {
         return false;
       }
