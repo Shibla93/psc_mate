@@ -6,6 +6,7 @@ import { startCurrentAffairsCron } from "./jobs/currentAffairsCron.js";
 import { startDailyMockTestCron } from "./jobs/dailyMockTestCron.js";
 import { startTelegramSyncCron } from "./jobs/telegramCron.js";
 import { cleanupBlockedCurrentAffairs } from "./services/automation.service.js";
+import { ensureSubjectAndChapterPyqTests } from "./services/pyqSets.service.js";
 
 let server;
 
@@ -14,6 +15,7 @@ const startServer = async () => {
     validateEnv();
     await connectDB();
     await cleanupBlockedCurrentAffairs();
+    await ensureSubjectAndChapterPyqTests();
     startCurrentAffairsCron();
     startDailyMockTestCron();
     startTelegramSyncCron();
