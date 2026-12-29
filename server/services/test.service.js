@@ -67,7 +67,7 @@ const assertCanAccessTest = async (test, user) => {
   if (!freeIds.has(test._id.toString())) {
     throw new ApiError(
       403,
-      "Free preview includes 3 sample tests. Unlock the LDC 2027 Exam Pass (₹99 Launch Offer) for all 53+ Mock Tests!"
+      "Free preview includes 3 sample tests. Unlock the LDC 2027 Exam Pass (₹99 Launch Offer) for all 91 Mock Tests!"
     );
   }
 };

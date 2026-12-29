@@ -774,14 +774,6 @@ export function TestsPage() {
               );
             };
 
-            if (testTypeFilter !== "all") {
-              return (
-                <div className="grid gap-4 md:grid-cols-2">
-                  {visibleTests.map(renderTestCard)}
-                </div>
-              );
-            }
-
             const getTestPriority = (t: MockTestSummary) => {
               const title = t.titleMl || "";
               if (/Degree Prelims/i.test(title)) return 2;
@@ -793,6 +785,14 @@ export function TestsPage() {
 
             const sortLdcFirst = (list: MockTestSummary[]) =>
               [...list].sort((a, b) => getTestPriority(a) - getTestPriority(b));
+
+            if (testTypeFilter !== "all") {
+              return (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {sortLdcFirst(visibleTests).map(renderTestCard)}
+                </div>
+              );
+            }
 
             const fullPapers = sortLdcFirst(
               visibleTests.filter((t) => t.testType === "full_mock")

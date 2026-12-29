@@ -48,7 +48,9 @@ export const STRICT_TABLOID_CLEANUP_REGEX =
   /പീഡന|പീഡിപ്പിച്ച|ബലാത്സംഗ|അവിഹിത ബന്ധം|അവിഹിത|ജീവനൊടുക്കി|ജീവനൊടുക്ക|ആത്മഹത്യ|തൂങ്ങിമരിച്ച|മുങ്ങിമരിച്ച|മൃതദേഹം|നടുക്കുന്ന വിവരങ്ങൾ|നടുക്കുന്ന|കൊലപാതകം|കൊലക്കേസ്|അറുത്തെടുത്ത|തല കണ്ടെത്തി|വെടിവെപ്പ്|വെടിയുതിർ|പാമ്പുകടിയേറ്റ്|ഫ്ലാറ്റിൽനിന്നു ചാടി|ഗുണ്ടാ|കഞ്ചാവ്|മയക്കുമരുന്ന്|വ്യാജമദ്യ|ബിഗ് ബോസ്|ചികിത്സാ പിഴവ്|sexual assault|\brape\b|suicide|affair|dead body/i;
 
 /**
- * Removes any previously ingested crime/suicide/tabloid RSS entries from MongoDB.
+ * Removes any previously ingested crime/suicide/tabloid RSS entries from MongoDB
+ * and unpublishes auto-ingested English "The Hindu" RSS items (no Malayalam text)
+ * so the live Daily CA feed stays clean, exam-focused, and Malayalam-first.
  */
 export const cleanupBlockedCurrentAffairs = async () => {
   try {
@@ -63,7 +65,22 @@ export const cleanupBlockedCurrentAffairs = async () => {
         `[CA Cleanup] Removed ${res.deletedCount} non-exam tabloid/crime entry(ies).`
       );
     }
-    return res.deletedCount;
+
+    const hinduRes = await CurrentAffair.updateMany(
+      {
+        isPublished: true,
+        sourceName: /The Hindu/i,
+        titleMl: { $not: /[\u0D00-\u0D7F]/ },
+      },
+      { $set: { isPublished: false } }
+    );
+    if (hinduRes.modifiedCount > 0) {
+      console.log(
+        `[CA Cleanup] Moved ${hinduRes.modifiedCount} English The Hindu RSS entry(ies) back to drafts.`
+      );
+    }
+
+    return res.deletedCount + hinduRes.modifiedCount;
   } catch (err) {
     console.error("[CA Cleanup] Failed:", err.message);
     return 0;
@@ -79,9 +96,14 @@ export const isExamRelevantCurrentAffair = (title = "", summary = "") => {
 
   // Hard reject scary / crime / suicide / scandal / tabloid / accident / entertainment-gossip / partisan gossip items
   const blockedPatterns =
-    /കൊലപാതകം|കൊല്ലപ്പെട്ട|കൊലക്കേസ്|കൊല|അറുത്തെടുത്ത|തല കണ്ടെത്തി|വെടിവെപ്പ്|വെടിയുതിർ|പീഡന|പീഡിപ്പിച്ച|ബലാത്സംഗ|ആത്മഹത്യ|ജീവനൊടുക്കി|ജീവനൊടുക്ക|തൂങ്ങിമരിച്ച|തൂങ്ങി|മുങ്ങിമരിച്ച|മൃതദേഹം|ജഡം|പാമ്പുകടിയേറ്റ്|നടുക്കുന്ന|അവിഹിത|അവിഹിത ബന്ധം|കാമുക|കാമുകി|ഭാര്യ|ഭർത്താവ്|അറസ്റ്റ്|അറസ്റ്റിലാ|കേസുകൾ രജിസ്റ്റർ|പോലീസ് കേസ്|പൊലീസ് കേസ്|കുറ്റപത്രം|എഫ്ഐആർ|\bfir\b|ജാമ്യം|പോസ്റ്റ്മോർട്ടം|മർദിച്ച|മർദ്ദന|അക്രമം|ഗുണ്ടാ|കഞ്ചാവ്|ലഹരി|മയക്കുമരുന്ന്|മോഷണം|കവർച്ച|തട്ടിക്കൊണ്ടു|വ്യാജമദ്യ|അപകടം|വാഹനാപകട|മരണം|മരിച്ചു|ഹർത്താൽ|ബന്ദ്|ഡിപ്രഷൻ|വിവാഹം കഴിഞ്ഞ്|വിവാദം|ചികിത്സാ പിഴവ്|റിലീസ് തീയതി|സിനിമ റിലീസ്|ട്രെയിലർ|ടീസർ|ബിഗ് ബോസ്|ഗോഡ് ഫാദർ|അക്ഷന്തവ്യമായ|സൂപ്പര്‍ പ്രതിപക്ഷ|പൊടിക്കൊന്ന് അടങ്ങണം|ഇരപിടിയന്മാരായി|വൈറൽ താര|ഫ്ലാറ്റിൽനിന്നു ചാടി|murder|killed|shooting|rape|sexual assault|suicide|affair|scandal|shocking|dead body|hanged|drowned|arrested|bail|chargesheet|robbery|drug|gang|accident|fatal|hartal|gossip|box office|trailer|celebrity|biggboss/i;
+    /കൊലപാതകം|കൊല്ലപ്പെട്ട|കൊലക്കേസ്|കൊല|അറുത്തെടുത്ത|തല കണ്ടെത്തി|വെടിവെപ്പ്|വെടിയുതിർ|പീഡന|പീഡിപ്പിച്ച|ബലാത്സംഗ|ആത്മഹത്യ|ജീവനൊടുക്കി|ജീവനൊടുക്ക|തൂങ്ങിമരിച്ച|തൂങ്ങി|മുങ്ങിമരിച്ച|മൃതദേഹം|ജഡം|പാമ്പുകടിയേറ്റ്|നടുക്കുന്ന|അവിഹിത|അവിഹിത ബന്ധം|കാമുക|കാമുകി|ഭാര്യ|ഭർത്താവ്|അറസ്റ്റ്|അറസ്റ്റിലാ|കേസുകൾ രജിസ്റ്റർ|പോലീസ് കേസ്|പൊലീസ് കേസ്|കുറ്റപത്രം|എഫ്ഐആർ|\bfir\b|ജാമ്യം|പോസ്റ്റ്മോർട്ടം|മർദിച്ച|മർദ്ദന|അക്രമം|ഗുണ്ടാ|കഞ്ചാവ്|ലഹരി|മയക്കുമരുന്ന്|മോഷണം|കവർച്ച|തട്ടിക്കൊണ്ടു|വ്യാജമദ്യ|അപകടം|വാഹനാപകട|മരണം|മരിച്ചു|ഹർത്താൽ|ബന്ദ്|ഡിപ്രഷൻ|വിവാഹം കഴിഞ്ഞ്|വിവാദം|ആരോപണം|വിമർശന|ചികിത്സാ പിഴവ്|റിലീസ് തീയതി|സിനിമ റിലീസ്|ട്രെയിലർ|ടീസർ|ബിഗ് ബോസ്|ഗോഡ് ഫാദർ|അക്ഷന്തവ്യമായ|സൂപ്പര്‍ പ്രതിപക്ഷ|പൊടിക്കൊന്ന് അടങ്ങണം|ഇരപിടിയന്മാരായി|വൈറൽ താര|ഫ്ലാറ്റിൽനിന്നു ചാടി|live updates|live blog|abortion|pregnancy|allegations|\bideology\b|\bruined\b|slams\b|\bkharge\b|\brss\b|\bbjp\b|\bcongress\b|murder|killed|shooting|rape|sexual assault|suicide|affair|scandal|shocking|dead body|hanged|drowned|arrested|bail|chargesheet|robbery|drug|gang|accident|fatal|hartal|gossip|box office|trailer|celebrity|biggboss/i;
 
   if (STRICT_TABLOID_CLEANUP_REGEX.test(text) || blockedPatterns.test(text)) {
+    return false;
+  }
+
+  // Skip opinion-piece question headlines
+  if (title.trim().endsWith("?")) {
     return false;
   }
 

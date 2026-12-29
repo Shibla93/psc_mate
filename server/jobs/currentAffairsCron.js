@@ -2,40 +2,47 @@ import cron from "node-cron";
 import { env } from "../config/env.js";
 import { fetchRssCurrentAffairsDrafts } from "../services/automation.service.js";
 
-const MANORAMA_EXAM_QUERY =
-  "site:manoramaonline.com (അവാർഡ് OR പുരസ്കാരം OR ISRO OR പദ്ധതി OR നിയമസഭ OR സുപ്രീം കോടതി OR ഹൈക്കോടതി OR ബജറ്റ് OR ഉച്ചകോടി OR കായിക OR FIFA OR ICC OR നൊബേൽ OR ഓസ്കാർ)";
+const EXAM_KEYWORDS_ML =
+  "(അവാർഡ് OR പുരസ്കാരം OR ISRO OR ഉപഗ്രഹം OR പദ്ധതി OR ബജറ്റ് OR ഉച്ചകോടി OR കായിക OR FIFA OR ICC OR ലോകകപ്പ് OR ചാമ്പ്യൻ OR നൊബേൽ OR ഓസ്കാർ OR പത്മ OR നിയമിതനായി OR ചീഫ് ജസ്റ്റിസ് OR ചെയർമാൻ OR ഗവർണർ OR ഭരണഘടനാ ഭേദഗതി OR സാമ്പത്തിക സർവേ OR റാങ്കിംഗ് OR സൂചിക)";
+
+const buildMalayalamExamFeed = (site, category = "kerala") => ({
+  url: `https://news.google.com/rss/search?${new URLSearchParams({
+    q: `site:${site} ${EXAM_KEYWORDS_ML}`,
+    hl: "ml",
+    gl: "IN",
+    ceid: "IN:ml",
+  }).toString()}`,
+  category,
+  autoPublish: true,
+});
 
 const AUTO_FEEDS = [
-  // Clean Exam-Only Feeds -> SAFE to auto-publish automatically every morning
-  {
-    url: `https://news.google.com/rss/search?${new URLSearchParams({
-      q: MANORAMA_EXAM_QUERY,
-      hl: "ml",
-      gl: "IN",
-      ceid: "IN:ml",
-    }).toString()}`,
-    category: "kerala",
-    autoPublish: true,
-  },
+  // Clean Malayalam Exam-Only Feeds -> SAFE to auto-publish automatically every morning
+  buildMalayalamExamFeed("manoramaonline.com", "kerala"),
+  buildMalayalamExamFeed("mathrubhumi.com", "kerala"),
+  buildMalayalamExamFeed("madhyamam.com", "national"),
+  buildMalayalamExamFeed("deshabhimani.com", "kerala"),
+
+  // English The Hindu Feeds -> Saved as Drafts only (prevents English opinion/LIVE blogs leaking to Malayalam Daily CA)
   {
     url: "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
     category: "kerala",
-    autoPublish: true,
+    autoPublish: false,
   },
   {
     url: "https://www.thehindu.com/news/national/feeder/default.rss",
     category: "national",
-    autoPublish: true,
+    autoPublish: false,
   },
   {
     url: "https://www.thehindu.com/sci-tech/feeder/default.rss",
     category: "science",
-    autoPublish: true,
+    autoPublish: false,
   },
   {
     url: "https://www.thehindu.com/sport/feeder/default.rss",
     category: "sports",
-    autoPublish: true,
+    autoPublish: false,
   },
   // General News Feeds -> Saved as Drafts only (prevents any tabloid/scary leaks)
   {
