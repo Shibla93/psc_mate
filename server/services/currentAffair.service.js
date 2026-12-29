@@ -20,6 +20,14 @@ export const listPublishedCurrentAffairs = async ({
     $nor: [
       { titleMl: STRICT_TABLOID_CLEANUP_REGEX },
       { summaryMl: STRICT_TABLOID_CLEANUP_REGEX },
+      {
+        titleMl: { $not: /[\u0D00-\u0D7F]/ },
+        "quizQuestions.0": { $exists: false },
+      },
+      {
+        titleMl: { $not: /[\u0D00-\u0D7F]/ },
+        sourceName: /The Hindu|Indian Express|PTI|Reuters|NDTV|News18|Onmanorama/i,
+      },
     ],
   };
 

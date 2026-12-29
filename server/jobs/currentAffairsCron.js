@@ -74,7 +74,7 @@ export const runCurrentAffairsSync = async () => {
 
   for (const feed of feeds) {
     try {
-      const shouldAutoPublish = Boolean(feed.autoPublish || env.caAutoPublish);
+      const shouldAutoPublish = Boolean(feed.autoPublish);
       const res = await fetchRssCurrentAffairsDrafts({
         feedUrl: feed.url,
         category: feed.category,

@@ -66,21 +66,25 @@ export const cleanupBlockedCurrentAffairs = async () => {
       );
     }
 
-    const hinduRes = await CurrentAffair.updateMany(
+    const englishRssRes = await CurrentAffair.updateMany(
       {
         isPublished: true,
-        sourceName: /The Hindu/i,
         titleMl: { $not: /[\u0D00-\u0D7F]/ },
+        $or: [
+          { quizQuestions: { $exists: false } },
+          { quizQuestions: { $size: 0 } },
+          { sourceName: /The Hindu|Indian Express|PTI|Reuters|NDTV|News18|Onmanorama/i },
+        ],
       },
       { $set: { isPublished: false } }
     );
-    if (hinduRes.modifiedCount > 0) {
+    if (englishRssRes.modifiedCount > 0) {
       console.log(
-        `[CA Cleanup] Moved ${hinduRes.modifiedCount} English The Hindu RSS entry(ies) back to drafts.`
+        `[CA Cleanup] Moved ${englishRssRes.modifiedCount} English-only RSS entry(ies) back to drafts.`
       );
     }
 
-    return res.deletedCount + hinduRes.modifiedCount;
+    return res.deletedCount + englishRssRes.modifiedCount;
   } catch (err) {
     console.error("[CA Cleanup] Failed:", err.message);
     return 0;
@@ -562,6 +566,13 @@ export const fetchRssCurrentAffairsDrafts = async ({
 
     // Strict exam-level filter: skip crime, violence, accidents, cinema gossip, partisan spats
     if (!isExamRelevantCurrentAffair(titleMl, summaryMl)) {
+      skippedNonExam += 1;
+      continue;
+    }
+
+    // Never auto-publish English-only RSS headlines into Malayalam Daily CA
+    const hasMalayalam = /[\u0D00-\u0D7F]/.test(titleMl);
+    if (autoPublish && !hasMalayalam) {
       skippedNonExam += 1;
       continue;
     }
