@@ -100,49 +100,116 @@ export function AdminOverviewTab() {
       )}
 
       {stats && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[
-            {
-              label: "Registered Students",
-              value: stats.students.total,
-              sub: `${stats.students.active} active`,
-              icon: Users,
-            },
-            {
-              label: "Syllabus Chapters",
-              value: stats.syllabus.chapters,
-              sub: `${stats.syllabus.subjects} subjects • ${stats.syllabus.topics} topics`,
-              icon: BookOpen,
-            },
-            {
-              label: "Questions & Tests",
-              value: stats.assessments.totalQuestions,
-              sub: `${stats.assessments.pyqQuestions} PYQs • ${stats.assessments.publishedMockTests} live tests`,
-              icon: ClipboardCheck,
-            },
-            {
-              label: "Current Affairs",
-              value: stats.currentAffairs.published,
-              sub: `${stats.currentAffairs.total} total entries`,
-              icon: Newspaper,
-            },
-          ].map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.label}
-                className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
-              >
-                <Icon size={20} className="text-indigo-600" />
-                <p className="mt-3 text-xs font-medium text-slate-500">
-                  {card.label}
-                </p>
-                <h4 className="mt-1 text-2xl font-extrabold">{card.value}</h4>
-                <p className="mt-0.5 text-[11px] text-slate-400">{card.sub}</p>
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {[
+              {
+                label: "Registered Students",
+                value: stats.students.total,
+                sub: `${stats.students.active} active`,
+                icon: Users,
+              },
+              {
+                label: "Syllabus Chapters",
+                value: stats.syllabus.chapters,
+                sub: `${stats.syllabus.subjects} subjects • ${stats.syllabus.topics} topics`,
+                icon: BookOpen,
+              },
+              {
+                label: "Questions & Tests",
+                value: stats.assessments.totalQuestions,
+                sub: `${stats.assessments.pyqQuestions} PYQs • ${stats.assessments.publishedMockTests} live tests`,
+                icon: ClipboardCheck,
+              },
+              {
+                label: "Current Affairs",
+                value: stats.currentAffairs.published,
+                sub: `${stats.currentAffairs.total} total entries`,
+                icon: Newspaper,
+              },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.label}
+                  className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <Icon size={20} className="text-indigo-600" />
+                  <p className="mt-3 text-xs font-medium text-slate-500">
+                    {card.label}
+                  </p>
+                  <h4 className="mt-1 text-2xl font-extrabold">{card.value}</h4>
+                  <p className="mt-0.5 text-[11px] text-slate-400">{card.sub}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {stats.assessments.bySubject && stats.assessments.bySubject.length > 0 && (
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold">
+                    Live Questions by Subject
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Exact count from MongoDB Atlas ({stats.assessments.totalQuestions} active questions)
+                  </p>
+                </div>
+                {stats.assessments.testsByType && (
+                  <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                    <span className="rounded-full bg-teal-50 px-2.5 py-1 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">
+                      Full: {stats.assessments.testsByType.full_mock}
+                    </span>
+                    <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
+                      Subject: {stats.assessments.testsByType.subject}
+                    </span>
+                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                      Chapter: {stats.assessments.testsByType.chapter}
+                    </span>
+                  </div>
+                )}
               </div>
-            );
-          })}
-        </div>
+
+              <div className="mt-4 space-y-3">
+                {stats.assessments.bySubject.map((subj) => {
+                  const pct =
+                    stats.assessments.totalQuestions > 0
+                      ? Math.round(
+                          (subj.total / stats.assessments.totalQuestions) * 100
+                        )
+                      : 0;
+                  return (
+                    <div key={subj._id} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-slate-800 dark:text-slate-100">
+                          {subj.titleMl}
+                          {subj.titleEn ? (
+                            <span className="ml-1 font-normal text-slate-400">
+                              ({subj.titleEn})
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 font-bold text-indigo-600 dark:text-indigo-400">
+                          {subj.total.toLocaleString()}{" "}
+                          <span className="font-normal text-slate-400">
+                            ({subj.pyqs.toLocaleString()} PYQ • {pct}%)
+                          </span>
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <div
+                          className="h-full rounded-full bg-indigo-600 transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Official Exam Date Setting */}

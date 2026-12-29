@@ -2,6 +2,16 @@ import { api } from "./api";
 import type { QuestionCategory, TestType } from "./testService";
 import type { CurrentAffairCategory } from "./contentService";
 
+export interface AdminSubjectQuestionCount {
+  _id: string;
+  code: string;
+  titleMl: string;
+  titleEn?: string;
+  marks: number;
+  total: number;
+  pyqs: number;
+}
+
 export interface AdminStats {
   students: { total: number; active: number };
   syllabus: { subjects: number; topics: number; chapters: number };
@@ -11,6 +21,12 @@ export interface AdminStats {
     totalMockTests: number;
     publishedMockTests: number;
     totalTestAttempts: number;
+    bySubject?: AdminSubjectQuestionCount[];
+    testsByType?: {
+      full_mock: number;
+      subject: number;
+      chapter: number;
+    };
   };
   currentAffairs: { total: number; published: number };
 }

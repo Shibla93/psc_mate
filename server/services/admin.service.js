@@ -31,6 +31,9 @@ export const getAdminStats = async () => {
     totalCurrentAffairs,
     publishedCurrentAffairs,
     totalTestAttempts,
+    subjectsList,
+    questionAgg,
+    testTypeAgg,
   ] = await Promise.all([
     User.countDocuments({ role: "student" }),
     User.countDocuments({ role: "student", isActive: true }),
@@ -44,7 +47,56 @@ export const getAdminStats = async () => {
     CurrentAffair.countDocuments(),
     CurrentAffair.countDocuments({ isPublished: true }),
     TestAttempt.countDocuments(),
+    Subject.find({ isActive: true })
+      .sort({ order: 1 })
+      .select("code titleMl titleEn marks")
+      .lean(),
+    Question.aggregate([
+      { $match: { isActive: true } },
+      {
+        $group: {
+          _id: "$subjectId",
+          total: { $sum: 1 },
+          pyqs: {
+            $sum: {
+              $cond: [{ $eq: ["$category", "official_pyq"] }, 1, 0],
+            },
+          },
+        },
+      },
+    ]),
+    MockTest.aggregate([
+      { $match: { isPublished: true } },
+      { $group: { _id: "$testType", count: { $sum: 1 } } },
+    ]),
   ]);
+
+  const qCountMap = new Map(
+    questionAgg.map((row) => [String(row._id), { total: row.total, pyqs: row.pyqs }])
+  );
+  const bySubject = subjectsList.map((subj) => {
+    const counts = qCountMap.get(String(subj._id)) || { total: 0, pyqs: 0 };
+    return {
+      _id: subj._id,
+      code: subj.code,
+      titleMl: subj.titleMl,
+      titleEn: subj.titleEn,
+      marks: subj.marks,
+      total: counts.total,
+      pyqs: counts.pyqs,
+    };
+  });
+
+  const testsByType = {
+    full_mock: 0,
+    subject: 0,
+    chapter: 0,
+  };
+  for (const row of testTypeAgg) {
+    if (row._id in testsByType) {
+      testsByType[row._id] = row.count;
+    }
+  }
 
   return {
     students: { total: totalStudents, active: activeStudents },
@@ -59,6 +111,8 @@ export const getAdminStats = async () => {
       totalMockTests,
       publishedMockTests,
       totalTestAttempts,
+      bySubject,
+      testsByType,
     },
     currentAffairs: {
       total: totalCurrentAffairs,
