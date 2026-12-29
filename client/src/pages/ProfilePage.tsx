@@ -198,7 +198,7 @@ export function ProfilePage() {
       <UpgradePassModal
         open={upgradeOpen}
         onClose={() => setUpgradeOpen(false)}
-        contextMessage="Pay ₹99 once to unlock ALL 53+ Mock Tests, 1,250+ Official PYQs & Full Current Affairs."
+        contextMessage="Pay ₹99 once to unlock ALL 91 Mock Tests, 4,600+ Official PYQs & Full Current Affairs."
       />
     </div>
   );

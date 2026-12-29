@@ -596,10 +596,10 @@ export function TestsPage() {
                     <strong>
                       {testTypeFilter === "all"
                         ? `ALL ${tests.length} Mock Tests`
-                        : "ALL 53+ Mock Tests"}
+                        : "ALL 91 Mock Tests"}
                     </strong>{" "}
                     (Full Papers, Subject &amp; Chapter Tests) &amp;{" "}
-                    <strong>1,250+ Official PYQs</strong> — valid till LDC 2027.
+                    <strong>4,600+ Official PYQs</strong> — valid till LDC 2027.
                   </p>
                 </div>
               </div>
@@ -988,7 +988,7 @@ export function TestsPage() {
                       verified questions (Free Preview)
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-                      Unlock all 1,250+ Official PYQs &amp; practice bank with
+                      Unlock all 4,600+ Official PYQs &amp; practice bank with
                       the ₹99 Launch Offer.
                     </p>
                   </div>
@@ -996,7 +996,7 @@ export function TestsPage() {
                     type="button"
                     onClick={() => {
                       setUpgradeMsg(
-                        "Unlock the complete 1,250+ official PYQ practice question bank."
+                        "Unlock the complete 4,600+ official PYQ practice question bank."
                       );
                       setUpgradeOpen(true);
                     }}

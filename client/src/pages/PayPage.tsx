@@ -17,8 +17,8 @@ const OFFER_PRICE_INR = 99;
 const ORIGINAL_PRICE_INR = 299;
 
 const INCLUDED_FEATURES = [
-  "ALL 53+ Official Mock Tests & Full LDC Papers",
-  "1,250+ Verified Official PYQs & Practice Bank",
+  "ALL 91 Official Mock Tests & Full LDC Papers",
+  "4,600+ Verified Official PYQs & Practice Bank",
   "Complete 2023–2026 Current Affairs, Daily Updates & Quizzes",
   "Syllabus Tracker (247 Chapters), Planner & Smart Revision",
   "One-time payment — valid until LDC 2027 exam completes",

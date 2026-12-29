@@ -12,8 +12,8 @@ interface UpgradePassModalProps {
 
 const PASS_FEATURES = [
   "One-time ₹99 payment unlocks everything (not per test!)",
-  "All 53+ Official Mock Tests & Full LDC Papers",
-  "1,250+ Verified PYQs & Topic Practice Bank",
+  "All 91 Official Mock Tests & Full LDC Papers",
+  "4,600+ Verified PYQs & Topic Practice Bank",
   "Full 2023–2026 Current Affairs, Daily Updates & MCQs",
   "Valid until LDC 2027 exam completes",
 ];
