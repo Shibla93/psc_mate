@@ -7,6 +7,7 @@ import {
   Crown,
   ExternalLink,
   GraduationCap,
+  MessageCircle,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -34,6 +35,16 @@ export function PayPage() {
   )
     .trim()
     .replace(/^@/, "");
+  const whatsappNumber = (import.meta.env.VITE_WHATSAPP_NUMBER || "").replace(
+    /\D/g,
+    ""
+  );
+  const hasWhatsapp = whatsappNumber.length >= 10;
+  const whatsappUrl = hasWhatsapp
+    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+        `Hi, I paid ₹${OFFER_PRICE_INR} for PSC Mate LDC 2027 Pass. Here is my screenshot and registered email:`
+      )}`
+    : "";
 
   const hasUpiId = Boolean(upiId && upiId.includes("@"));
   const upiDeepLink = hasUpiId
@@ -180,8 +191,17 @@ export function PayPage() {
                 </li>
                 <li>
                   Send your <strong>Payment Screenshot</strong> +{" "}
-                  <strong>registered Email ID</strong> to{" "}
-                  <strong>@{instagramHandle}</strong>.
+                  <strong>registered Email ID</strong>{" "}
+                  {hasWhatsapp ? (
+                    <>
+                      on <strong>WhatsApp</strong> (or{" "}
+                      <strong>@{instagramHandle}</strong>).
+                    </>
+                  ) : (
+                    <>
+                      to <strong>@{instagramHandle}</strong>.
+                    </>
+                  )}
                 </li>
                 <li>
                   We verify and activate your{" "}
@@ -189,15 +209,33 @@ export function PayPage() {
                 </li>
               </ol>
 
-              <a
-                href={instagramDmUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700"
-              >
-                Send Screenshot on @{instagramHandle}{" "}
-                <ExternalLink size={13} />
-              </a>
+              <div className="flex flex-col gap-2">
+                {hasWhatsapp && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+                  >
+                    <MessageCircle size={15} />
+                    Send Screenshot on WhatsApp <ExternalLink size={13} />
+                  </a>
+                )}
+
+                <a
+                  href={instagramDmUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                    hasWhatsapp
+                      ? "border border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+                      : "bg-emerald-600 text-white hover:bg-emerald-700"
+                  }`}
+                >
+                  Send Screenshot on @{instagramHandle}{" "}
+                  <ExternalLink size={13} />
+                </a>
+              </div>
             </div>
 
             {/* Included Features */}
