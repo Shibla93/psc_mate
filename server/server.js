@@ -14,14 +14,18 @@ const startServer = async () => {
   try {
     validateEnv();
     await connectDB();
-    await cleanupBlockedCurrentAffairs();
-    await ensureSubjectAndChapterPyqTests();
-    startCurrentAffairsCron();
-    startDailyMockTestCron();
-    startTelegramSyncCron();
 
     server = app.listen(env.port, () => {
       console.log(`PSC Mate server running in ${env.nodeEnv} mode on port ${env.port}`);
+    });
+
+    // Run maintenance and schedulers after listen so cold starts answer student requests faster
+    setImmediate(async () => {
+      await cleanupBlockedCurrentAffairs();
+      await ensureSubjectAndChapterPyqTests();
+      startCurrentAffairsCron();
+      startDailyMockTestCron();
+      startTelegramSyncCron();
     });
   } catch (error) {
     console.error("Failed to start server:", error.message);

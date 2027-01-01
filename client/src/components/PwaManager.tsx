@@ -9,6 +9,14 @@ interface BeforeInstallPromptEvent extends Event {
 
 const INSTALL_DISMISSED_KEY = "psc_mate_install_dismissed";
 
+const isUnsupportedInstallBrowser = () => {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  // Samsung Internet generates WebAPKs with an older targetSdkVersion (triggers Play Protect warnings).
+  // In-app webviews (WhatsApp / Instagram / Facebook) also break PWA install flows.
+  return /SamsungBrowser|Instagram|FBAN|FBAV|WhatsApp/i.test(ua);
+};
+
 export function PwaManager() {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [installPrompt, setInstallPrompt] =
@@ -30,6 +38,9 @@ export function PwaManager() {
     window.addEventListener("offline", goOffline);
 
     const handleBeforeInstall = (e: Event) => {
+      if (isUnsupportedInstallBrowser()) {
+        return;
+      }
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
