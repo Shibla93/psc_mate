@@ -126,7 +126,16 @@ const SECTION_META: Array<{
   },
 ];
 
-const YEARS = ["all", "2026", "2025", "2024", "2023"];
+const YEARS = ["all", "2027", "2026", "2025", "2024", "2023"];
+
+const formatSourceName = (raw = "") => {
+  const s = raw.trim();
+  if (!s) return "";
+  if (/site:\s*manoramaonline|google\s*വാർത്ത|google\s*news/i.test(s)) {
+    return "Malayalam Daily News";
+  }
+  return s.length > 48 ? `${s.slice(0, 45)}...` : s;
+};
 
 const isSummitItem = (item: CurrentAffairItem) =>
   /ഉച്ചകോടി|സമ്മിറ്റ്|സമ്മേളനം|\bcop\d*\b|\bg20\b|\bbrics\b|summit|conference/i.test(
@@ -134,8 +143,8 @@ const isSummitItem = (item: CurrentAffairItem) =>
   );
 
 const getItemYear = (item: CurrentAffairItem) => {
-  // Prefer explicit 2023-2026 year in title if present (e.g. 2026 FIFA, 2025 Padma), else dateKey year
-  const titleYearMatch = item.titleMl.match(/\b(202[3-6])\b/);
+  // Prefer explicit 2023-2027 year in title if present (e.g. 2026 FIFA, 2027 budget), else dateKey year
+  const titleYearMatch = item.titleMl.match(/\b(202[3-7])\b/);
   if (titleYearMatch) return titleYearMatch[1];
   return (item.dateKey || "").slice(0, 4) || "Other";
 };
@@ -198,7 +207,7 @@ export function CurrentAffairsPage() {
   useEffect(() => {
     let active = true;
     contentService
-      .getCurrentAffairs({ category: "all", dateKey, search, limit: 200 })
+      .getCurrentAffairs({ category: "all", dateKey, search, limit: 500 })
       .then((res) => {
         if (!active) return;
         setItems(res.items);
@@ -217,7 +226,7 @@ export function CurrentAffairsPage() {
     };
   }, [dateKey, search, isPremiumAccess]);
 
-  const filteredItems = useMemo(() => {
+  const cleanItems = useMemo(() => {
     return items.filter((item) => {
       // Never show English-only RSS headlines in Malayalam Daily CA (even from stale PWA cache)
       const hasMalayalam = /[\u0D00-\u0D7F]/.test(item.titleMl || "");
@@ -231,6 +240,12 @@ export function CurrentAffairsPage() {
       ) {
         return false;
       }
+      return true;
+    });
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    return cleanItems.filter((item) => {
       if (sectionFilter !== "all" && getItemSection(item) !== sectionFilter) {
         return false;
       }
@@ -239,17 +254,18 @@ export function CurrentAffairsPage() {
       }
       return true;
     });
-  }, [items, sectionFilter, yearFilter]);
+  }, [cleanItems, sectionFilter, yearFilter]);
 
   const sectionCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: items.length };
-    for (const item of items) {
+    const counts: Record<string, number> = { all: 0 };
+    for (const item of cleanItems) {
       if (yearFilter !== "all" && getItemYear(item) !== yearFilter) continue;
       const sec = getItemSection(item);
       counts[sec] = (counts[sec] || 0) + 1;
+      counts.all += 1;
     }
     return counts;
-  }, [items, yearFilter]);
+  }, [cleanItems, yearFilter]);
 
   const groupedBySection = useMemo(() => {
     const sectionOrder: Exclude<SectionId, "all">[] = [
@@ -312,13 +328,13 @@ export function CurrentAffairsPage() {
   }, [filteredItems]);
 
   const totalKeyFacts = useMemo(
-    () => items.reduce((acc, it) => acc + (it.keyFactsMl?.length || 0), 0),
-    [items]
+    () => cleanItems.reduce((acc, it) => acc + (it.keyFactsMl?.length || 0), 0),
+    [cleanItems]
   );
 
   const totalQuizCount = useMemo(
-    () => items.reduce((acc, it) => acc + (it.quizQuestions?.length || 0), 0),
-    [items]
+    () => cleanItems.reduce((acc, it) => acc + (it.quizQuestions?.length || 0), 0),
+    [cleanItems]
   );
 
   const flatQuizzes = useMemo(() => {
@@ -414,9 +430,9 @@ export function CurrentAffairsPage() {
               <span className="text-[11px] font-semibold text-slate-400">
                 {item.dateKey}
               </span>
-              {item.sourceName && (
+              {formatSourceName(item.sourceName) && (
                 <span className="hidden text-[11px] text-slate-400 sm:inline">
-                  • {item.sourceName}
+                  • {formatSourceName(item.sourceName)}
                 </span>
               )}
             </div>
@@ -567,7 +583,7 @@ export function CurrentAffairsPage() {
               Exam-Level Current Affairs Bank
             </h1>
             <p className="mt-1 text-xs text-indigo-100/90 sm:text-sm">
-              Zero crime/gossip — verified 2023–2026 Awards, FIFA, Oscars, Nobel,
+              Zero crime/gossip — verified 2023–2027 Awards, FIFA, Oscars, Nobel,
               Summits, ISRO &amp; daily auto-updated Malayalam facts.
             </p>
           </div>
@@ -594,7 +610,7 @@ export function CurrentAffairsPage() {
             <p className="text-[11px] font-semibold text-indigo-200">
               Verified Entries
             </p>
-            <p className="text-lg font-extrabold">{items.length}</p>
+            <p className="text-lg font-extrabold">{cleanItems.length}</p>
           </div>
           <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
             <p className="text-[11px] font-semibold text-indigo-200">
@@ -732,11 +748,7 @@ export function CurrentAffairsPage() {
           {SECTION_META.map((sec) => {
             const count =
               sec.id === "all"
-                ? filteredItems.length === items.length
-                  ? items.length
-                  : Object.entries(sectionCounts)
-                      .filter(([k]) => k !== "all")
-                      .reduce((acc, [, v]) => acc + v, 0)
+                ? sectionCounts.all || 0
                 : sectionCounts[sec.id] || 0;
 
             if (sec.id !== "all" && count === 0 && sectionFilter !== sec.id) {

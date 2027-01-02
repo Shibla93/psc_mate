@@ -84,6 +84,16 @@ export const cleanupBlockedCurrentAffairs = async () => {
       );
     }
 
+    const cleanSourceRes = await CurrentAffair.updateMany(
+      { sourceName: /site:\s*manoramaonline|google\s*വാർത്ത/i },
+      { $set: { sourceName: "Malayalam Daily CA" } }
+    );
+    if (cleanSourceRes.modifiedCount > 0) {
+      console.log(
+        `[CA Cleanup] Cleaned raw Google News query sourceName on ${cleanSourceRes.modifiedCount} entry(ies).`
+      );
+    }
+
     return res.deletedCount + englishRssRes.modifiedCount;
   } catch (err) {
     console.error("[CA Cleanup] Failed:", err.message);
@@ -521,6 +531,7 @@ export const fetchRssCurrentAffairsDrafts = async ({
   feedUrl,
   category = "national",
   limit = 10,
+  sourceLabel = "",
   adminId = null,
   autoPublish = false,
 }) => {
@@ -548,7 +559,12 @@ export const fetchRssCurrentAffairsDrafts = async ({
     );
   }
 
-  const sourceName = feed.title?.trim() || "Official RSS Feed";
+  const rawSourceName = feed.title?.trim() || "Official RSS Feed";
+  const sourceName =
+    sourceLabel ||
+    (/site:\s*manoramaonline|google\s*വാർത്ത/i.test(rawSourceName)
+      ? "Malayalam Daily CA"
+      : rawSourceName);
   const items = (feed.items || []).slice(0, limit);
 
   let createdCount = 0;

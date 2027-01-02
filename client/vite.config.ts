@@ -64,7 +64,7 @@ export default defineConfig({
             handler: "NetworkFirst",
             options: {
               cacheName: "psc-mate-content-cache",
-              networkTimeoutSeconds: 5,
+              networkTimeoutSeconds: 12,
               expiration: {
                 maxEntries: 20,
                 maxAgeSeconds: 60 * 60 * 24 * 7,
